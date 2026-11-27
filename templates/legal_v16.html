@@ -1,0 +1,33 @@
+{% macro symbol(name) %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if name=='laptop' %}<rect x="4" y="4" width="16" height="12" rx="1.5"/><path d="m4 16-2 4h20l-2-4M9 20h6"/>{% elif name=='headset' %}<path d="M3 14v-3a9 9 0 0 1 18 0v3M5 12H3v6h4v-6zM19 12h2v6h-4v-6zM19 18c0 3-3 3-7 3"/><circle cx="11" cy="21" r="1"/>{% elif name=='graduate' %}<path d="m2 9 10-5 10 5-10 5zM6 11v6c3 4 9 4 12 0v-6M22 9v7"/>{% elif name=='server' %}<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/>{% elif name=='chat' %}<path d="M21 11a8 8 0 0 1-8 8H8l-5 3 1-6a8 8 0 1 1 17-5Z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/>{% else %}<use href="/static/images/icons.svg#{{name}}"/>{% endif %}</svg>{% endmacro %}
+{% macro tile(name) %}<span class="legal-icon">{{symbol(name)}}</span>{% endmacro %}
+{% macro section(name,title,desc) %}<section class="legal-row">{{tile(name)}}<div><h3>{{title}}</h3><p>{{desc}}</p></div></section>{% endmacro %}
+{% macro head(id,name,title,subtitle) %}<header class="legal-head">{{tile(name)}}<div><h2 id="legal-title-{{id}}">{{title}}</h2><p>{{subtitle}}</p></div><button type="button" class="legal-x" data-legal-close aria-label="Fermer" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>{% endmacro %}
+{% macro foot() %}<footer class="legal-actions"><button type="button" class="legal-primary" data-legal-close>Fermer</button></footer>{% endmacro %}
+<dialog class="legal-dialog" id="legal-privacy" aria-labelledby="legal-title-privacy">
+{{head('privacy','shield','Confidentialité','Comment vos données sont traitées sur Simplex Solver.')}}
+<div class="legal-body">
+{{section('laptop','Calculs sans compte','Les coefficients de votre problème sont transmis au serveur Flask pour effectuer les calculs. Une copie du problème et des résultats est conservée dans le navigateur pendant la session.')}}
+{{section('user','Comptes personnels','Les problèmes que vous choisissez d’enregistrer sont associés à votre compte. La progression et les demandes d’assistance envoyées depuis votre compte sont enregistrées en base de données, ainsi que votre photo si vous en ajoutez une. Vous pouvez supprimer votre compte depuis sa rubrique Sécurité. Le compte reste facultatif pour résoudre les exercices, consulter les cours et télécharger les supports.')}}
+{{section('lock','Sécurité','Les mots de passe sont stockés sous forme de hachage. Les codes de vérification et les messages de contact utilisent le service de messagerie configuré. N’envoyez jamais de mot de passe ni de données sensibles dans le formulaire.')}}
+</div>{{foot()}}</dialog>
+<dialog class="legal-dialog" id="legal-terms" aria-labelledby="legal-title-terms">
+{{head('terms','file-text','Conditions d’utilisation','Bonnes pratiques d’utilisation de la plateforme.')}}
+<div class="legal-body">
+{{section('graduate','Usage pédagogique','Simplex Solver est conçu pour apprendre la programmation linéaire, comprendre les tableaux du simplexe et s’entraîner avec des exercices corrigés.')}}
+{{section('results','Vérification des résultats','Relisez et interprétez les résultats avant toute utilisation académique ou professionnelle. La plateforme constitue une aide pédagogique.')}}
+{{section('server','Bon usage du service','Utilisez les fonctionnalités prévues sans surcharger le serveur. Les demandes peuvent être limitées en cas d’usage abusif.')}}
+</div>{{foot()}}</dialog>
+<dialog class="legal-dialog legal-contact" id="legal-contact" aria-labelledby="legal-title-contact">
+{{head('contact','headset','Contact & assistance','Besoin d’aide ou d’informations complémentaires ?')}}
+<div class="legal-body">
+{{section('mail','E-mail','Utilisez le formulaire ci-dessous pour adresser un message à l’équipe Simplex Solver.')}}
+{{section('shield','Support pédagogique','Questions sur les cours, les exercices et les résultats, ou signalement d’un problème technique.')}}
+<form id="legal-contact-form" class="legal-form" method="post" action="/api/contact">
+<h3>{{tile('chat')}} Envoyer un message</h3>
+<label>Nom complet <span class="legal-field">{{symbol('user')}}<input name="nom" autocomplete="name" maxlength="100" required placeholder="Votre nom complet"></span></label>
+<label>Adresse e-mail <span class="legal-field">{{symbol('mail')}}<input type="email" name="email" autocomplete="email" maxlength="255" required placeholder="exemple@domaine.com"></span></label>
+<label>Sujet <span class="legal-field">{{symbol('file-text')}}<input name="sujet" maxlength="150" required placeholder="Sujet de votre demande"></span></label>
+<label>Votre message <span class="legal-field legal-textarea">{{symbol('edit')}}<textarea name="message" rows="3" minlength="10" maxlength="3000" required placeholder="Décrivez votre demande…"></textarea></span></label>
+<p class="legal-hint">Votre adresse et votre message seront transmis au service de messagerie pour permettre une réponse. Ne communiquez pas de données sensibles.</p>
+<p id="legal-contact-status" class="legal-status" role="status" aria-live="polite" hidden></p>
+</form></div><footer class="legal-actions legal-contact-actions"><button class="legal-send" type="submit" form="legal-contact-form">{{symbol('mail')}} Envoyer</button><button type="button" class="legal-primary" data-legal-close>Fermer</button></footer></dialog>

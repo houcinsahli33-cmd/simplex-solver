@@ -1,0 +1,53 @@
+# Informations confidentielles
+.env
+
+# Environnement virtuel Python
+.venv/
+
+# Fichiers temporaires Python
+__pycache__/
+*.pyc
+
+# Configuration locale
+.vscode/
+.env.*
+!.env.example
+*.log
+.pytest_cache/
+
+Sauvegarde_*/
+*.sql.gz
+node_modules/
+!.env.production.example
+
+# Protection des secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# Sauvegardes locales
+Sauvegarde_*/
+*.bak
+*.backup
+*.dump
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node.js
+node_modules/
+
+# IDE et systeme
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+

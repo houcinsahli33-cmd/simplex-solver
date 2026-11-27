@@ -1,0 +1,43 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{titre}} · Simplex Solver</title><link rel="icon" href="/static/images/v4/brand.png"><link rel="stylesheet" href="/static/css/style.css"><link rel="stylesheet" href="/static/css/catalogue-v3.css"><link rel="stylesheet" href="/static/css/public-v4.css">{% if page in ['resultats','graphique'] %}<link rel="stylesheet" href="/static/css/graph-v5.css">{% endif %}<link rel="stylesheet" href="/static/css/cours-v8.css?v=11"><script defer src="/static/js/cours-v8.js?v=11"></script></head>
+{% macro ico(n) %}<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/static/images/icons.svg#{{n}}"/></svg>{% endmacro %}
+{% macro art(n,cls='') %}<img class="{{cls}}" src="/static/images/v4/{{n}}.png" alt="">{% endmacro %}
+{% macro heading(n,t) %}<h2 class="v4-card-head">{{art(n,'card-icon')}}{{t}}</h2>{% endmacro %}
+{% macro brand() %}<a class="v4-brand" href="/">{{art('brand')}}<span>Simplex <strong>Solver</strong></span></a>{% endmacro %}
+{% macro nav() %}<a class="{{'selected' if page in ['accueil','nouveau','modelisation','standard','resolution','graphique','resultats'] else ''}}" href="/">{{ico('home')}} Accueil</a><a class="{{'selected' if page=='cours' else ''}}" href="/cours">{{ico('book')}} Cours</a><a class="{{'selected' if page=='exercices' else ''}}" href="/exercices">{{ico('clipboard')}} Exercices</a><a class="{{'selected' if page=='a-propos' else ''}}" href="/a-propos">{{ico('info')}} À propos</a>{% endmacro %}
+{% set steps=['Configuration','Modélisation','Forme standard','Résolution','Résultats'] %}{% set k={'nouveau':1,'modelisation':2,'standard':3,'resolution':4,'resultats':5,'graphique':5}.get(page,0) %}
+<body class="public-v4" data-page="{{page}}" data-connected="{{'1' if utilisateur else '0'}}"><header class="v4-header">{{brand()}}<span class="v4-tagline">Résolution des problèmes de programmation linéaire</span><nav class="v4-topnav" aria-label="Navigation principale">{{nav()}}</nav><div class="v4-account">{% if utilisateur %}<a class="v4-primary" href="/compte">{{ico('user')}} Mon espace</a>{% else %}<a class="v4-outline" href="/connexion">{{ico('user')}} Se connecter</a><a class="v4-primary" href="/inscription">{{ico('user-plus')}} Créer un compte</a>{% endif %}</div></header>
+<main class="v4-main course-main"><div id="message" role="status" hidden></div>
+
+<section class="v4-pagehead course-pagehead">{{art('course-title','title-art')}}<div><h1>Cours : Méthode du simplexe</h1><p>Apprenez la programmation linéaire et la méthode du simplexe, de la modélisation à la résolution.</p></div>{{art('course-books','banner-art')}}</section>
+<div class="course-grid">
+  <section class="v4-card course-plan" aria-label="Plan du cours">
+    {{heading('course-plan','Plan du cours')}}
+    <nav class="course-chapters" aria-label="Chapitres">{% for c in chapitres %}<a href="{{url_for('pages.page',nom='cours',chapitre=loop.index)}}" {% if numero==loop.index %}aria-current="page"{% endif %} class="course-chapter {{'active' if numero==loop.index else ''}}"><b>{{'%02d'|format(loop.index)}}</b><span>{{c.titre}}</span>{% if numero==loop.index %}<span aria-hidden="true">›</span>{% endif %}</a>{% endfor %}</nav>
+    <a class="course-all" href="{{url_for('pages.telecharger_cours',nom='cours-complet.pdf')}}"><span class="course-download-symbol" aria-hidden="true"><svg class="course-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/static/images/icons.svg#download"/></svg></span><span><strong>Tous les cours (PDF)</strong><small>Télécharger l’ensemble du cours</small></span><b>{{chapitres|length}} chap.</b></a>
+    <div id="course-extra" hidden data-seeds="{{cours_initiaux|tojson|forceescape}}"><h3>Cours complémentaires</h3><div id="course-extra-list"></div></div>
+  </section>
+  <article class="v4-card course-lesson" id="course-lesson" aria-label="Chapitre sélectionné">
+    <h2 class="course-lesson-title"><span>{{'%02d'|format(numero)}}</span>{{chapitre.titre}}</h2>
+    <section><h3>{{art('course-definition')}} Définition</h3><p class="course-definition">{{chapitre.definition}}</p></section>
+    <section><h3>{{art('course-formula')}} Formulation générale</h3><div class="course-formulation"><div class="course-math">{% for f in chapitre.formule %}<div>{{f}}</div>{% endfor %}</div><div class="course-terms"><strong>où :</strong><ul>{% for t in chapitre.termes %}<li>{{t}}</li>{% endfor %}</ul></div></div></section>
+    <div class="course-two"><section><h3>{{art('course-objective')}} Objectif</h3><p>{{chapitre.objectif}}</p></section><section><h3>{{art('course-example')}} Exemple simple</h3><div class="course-math">{% for f in chapitre.exemple %}<div>{{f}}</div>{% endfor %}</div></section></div>
+    <button type="button" class="course-more course-more-trigger" id="course-more-trigger" aria-haspopup="dialog" aria-controls="course-more-dialog" aria-expanded="false">Approfondir le chapitre <span aria-hidden="true">+</span></button>
+    <div class="course-next">{% if numero>1 %}<a href="{{url_for('pages.page',nom='cours',chapitre=numero-1)}}">← Chapitre précédent</a>{% endif %}{% if numero<chapitres|length %}<a href="{{url_for('pages.page',nom='cours',chapitre=numero+1)}}">Chapitre suivant →</a>{% endif %}</div>
+  </article>
+  <aside class="course-library" aria-label="Bibliothèque de cours">
+    <section class="v4-card">{{heading('course-pdf','Supports de cours (PDF)')}}<div class="course-files">{% for f in fichiers %}<a href="{{url_for('pages.telecharger_cours',nom=f.nom)}}" aria-label="Télécharger {{f.titre}} en PDF">{{art('course-file')}}<span><strong>{{'%02d'|format(f.numero)}}. {{f.titre}}</strong><small>({{f.affichage}})</small></span><span class="course-download" aria-hidden="true"><svg class="course-download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/static/images/icons.svg#download"/></svg></span></a>{% endfor %}</div></section>
+    <section class="v4-card">{{heading('course-info','Informations du cours')}}<div class="course-stats"><p>{{ico('book')}} <strong>Nombre de chapitres : {{chapitres|length}}</strong></p><p>{{ico('file-text')}} <strong>Fichiers PDF : {{fichiers|length}}</strong></p><p>{{ico('files')}} <strong>Taille totale : {{taille}} Ko</strong></p><p>{{ico('history')}} <strong>Dernière mise à jour : 27 nov. 2026</strong></p></div></section>
+  </aside>
+</div>
+</main><footer class="v4-footer">{{brand()}}<nav aria-label="Navigation de pied de page">{{nav()}}</nav>{% if page=='accueil' %}<div class="v4-footer-legal"><button type="button" data-info="privacy">{{ico('shield')}} Confidentialité</button><button type="button" data-info="terms">{{ico('file-text')}} Conditions d’utilisation</button><a href="/a-propos">{{ico('mail')}} Contact</a></div>{% endif %}<small>© 2026 Simplex Solver — Tous droits réservés.</small></footer><dialog id="course-more-dialog" class="course-more-dialog" aria-labelledby="course-dialog-title" aria-describedby="course-dialog-subtitle">
+  <header class="course-dialog-header">
+    {{art('course-title','course-dialog-icon')}}
+    <div class="course-dialog-heading"><h2 id="course-dialog-title">Approfondir le chapitre</h2><p id="course-dialog-subtitle">{{'%02d'|format(numero)}} — {{chapitre.titre}}</p></div>
+    <button type="button" class="course-dialog-x" data-course-close aria-label="Fermer" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </header>
+  <div class="course-dialog-content" tabindex="0" aria-label="Contenu approfondi du chapitre">
+    {% for titre,texte in chapitre.sections %}<section class="course-dialog-section"><h3>{{titre}}</h3><p>{{texte}}</p></section>{% endfor %}
+    <section class="course-dialog-exercise"><h3>Exercice d’application</h3><p>{{chapitre.exercice}}</p><details><summary>Afficher la correction</summary><p>{{chapitre.corrige}}</p></details></section>
+  </div>
+  <footer class="course-dialog-footer"><button type="button" class="v4-primary" data-course-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> Fermer</button></footer>
+</dialog></body></html>

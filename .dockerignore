@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+.venv
+**/__pycache__
+**/*.pyc
+Sauvegarde_*
+**/node_modules
+*.sql.gz
+*.log

@@ -1,0 +1,32 @@
+/* V15 — uniquement le contenu de la page À propos. */
+.public-v4[data-page="a-propos"] .v4-main{padding:.7rem 2.4rem 1.7rem;justify-content:center}
+.public-v4[data-page="a-propos"] .v4-main:before{height:13rem}
+.about-head{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,39%);align-items:center;gap:1.35rem;min-height:12rem;padding:0 1.8rem;margin:0 0 .8rem}
+.about-title-icon{width:6.1rem;height:6.1rem;object-fit:contain;border-radius:26%;mix-blend-mode:multiply}
+.about-intro h1{font-size:2.65rem;line-height:1.12;margin:0 0 .7rem}
+.about-intro p{font-size:1.32rem;line-height:1.42}
+.about-accent{display:block;width:13rem;max-width:60%;height:.3rem;border-radius:1rem;margin-top:1rem;background:linear-gradient(90deg,#7416e6,#a76df5,transparent)}
+.about-banner{width:100%;max-height:12.1rem;object-fit:contain;mix-blend-mode:multiply;mask-image:linear-gradient(to right,transparent,#000 5%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 5%,#000 91%,transparent);mask-composite:intersect}
+.about-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.27fr) minmax(0,.95fr);gap:1.15rem;align-items:stretch}
+.about-card{border:1px solid #cfc2f0;border-radius:1rem;background:linear-gradient(145deg,#fdfcff,#f6f2fd);box-shadow:0 .18rem .38rem #3b1a8412;display:flex;flex-direction:column;min-width:0;padding:1.05rem 1.2rem;gap:.9rem}
+.about-card h2{display:flex;align-items:center;gap:.7rem;font-size:1.57rem;line-height:1.2;letter-spacing:-.035em}
+.about-card h2 img{width:2.55rem;height:2.55rem;object-fit:contain;mix-blend-mode:multiply;flex:none}
+.about-card p{font-size:1.1rem;line-height:1.48}
+.about-checks,.about-points,.about-benefit-list{list-style:none;margin:0;padding:0;display:grid;gap:.65rem}
+.about-checks li,.about-points li{display:flex;gap:.7rem;align-items:flex-start;font-size:1.06rem;line-height:1.4}
+.about-checks li:before{content:'✓';display:grid;place-items:center;flex:none;width:1.35rem;height:1.35rem;border-radius:50%;background:#8532e6;color:white;font-weight:800;font-size:.95rem;margin-top:.06rem}
+.about-points li:before{content:'';width:.63rem;height:.63rem;border-radius:50%;background:#9c29e8;flex:none;margin:.44rem .4rem 0 .15rem}
+.about-photo{width:100%;height:8.25rem;object-fit:cover;border-radius:.7rem;margin-top:auto;display:block}
+.about-access{color:#383252;font-size:.98rem!important}
+.about-callout{margin-top:auto;border:1px solid #c8b2ef;border-radius:.75rem;background:linear-gradient(135deg,#f0e8ff,#e8dafa);padding:.7rem .9rem;display:flex;align-items:center;gap:.85rem;color:#360d86;box-shadow:0 .16rem .25rem #3f1c7812;font-size:1rem;line-height:1.4}
+.about-callout img{width:3.2rem;height:3.2rem;object-fit:contain;mix-blend-mode:multiply;flex:none}
+.about-benefit-list{gap:.43rem;flex:1;align-content:space-between}
+.about-benefit-list li{display:flex;align-items:center;gap:.95rem;border-radius:.65rem;background:linear-gradient(110deg,#f0e8fb,#ece6fa);padding:.52rem .8rem;min-height:3.3rem;font-size:1.06rem;line-height:1.3}
+.about-symbol{width:2.55rem;height:2.55rem;border-radius:35%;color:white;display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 3px #ffffff60}
+.about-symbol .ui-icon{width:1.45rem;height:1.45rem}.about-symbol-purple{background:linear-gradient(#a473ff,#8042db)}.about-symbol-blue{background:linear-gradient(#6ed2fc,#4992df)}.about-symbol-orange{background:linear-gradient(#ffdb7a,#eaa73d);color:#6c4000}.about-symbol-pink{background:linear-gradient(#f7a0e0,#d957bd)}.about-symbol-green{background:linear-gradient(#8be8c0,#5ccba0);color:#145e46}
+@media(min-width:1100px){.about-grid{min-height:24rem}}
+@media(max-width:1050px){.about-head{grid-template-columns:auto minmax(0,1fr) minmax(0,32%);padding:0;min-height:9.5rem}.about-intro h1{font-size:2.2rem}.about-intro p{font-size:1.14rem}.about-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-benefits{grid-column:1/-1}.about-benefit-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.public-v4[data-page="a-propos"] .v4-main{padding:1rem .85rem 1.5rem}.about-head{grid-template-columns:auto minmax(0,1fr);gap:.7rem;min-height:0;margin-bottom:1rem}.about-title-icon{width:3.5rem;height:3.5rem}.about-intro h1{font-size:1.85rem}.about-intro p{font-size:1.03rem}.about-break{display:none}.about-banner{grid-column:1/-1;width:75%;max-height:9rem;justify-self:center}.about-grid{grid-template-columns:1fr;gap:.85rem}.about-benefit-list{grid-template-columns:1fr}.about-card{padding:1rem}.about-photo{height:auto;max-height:12rem}.about-card h2{font-size:1.48rem}}
+/* Neutralise les anciennes règles de la page V3. */
+.about-intro{display:block;margin:0;padding:0;min-width:0}.about-intro p{max-width:none;color:var(--ink)}
+@media(min-width:1100px){.about-card{gap:.72rem}.about-head{min-height:11.4rem;margin-bottom:.65rem}.about-grid{min-height:24rem}.about-intro h1{font-size:2.55rem}.about-card p{line-height:1.4}.about-checks,.about-points{gap:.5rem}.public-v4[data-page="a-propos"] .v4-main{padding-bottom:1.25rem}}

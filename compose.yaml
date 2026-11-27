@@ -1,0 +1,63 @@
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?required}
+      MARIADB_DATABASE: simplex_solver
+      MARIADB_USER: simplex_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?required}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/migration_pro.sql:/docker-entrypoint-initdb.d/02-pro.sql:ro
+      - ./database/migration_v21.sql:/docker-entrypoint-initdb.d/03-v21.sql:ro
+      - ./database/privileges_production.sql:/docker-entrypoint-initdb.d/04-privileges.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [private]
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: '3306'
+      DB_USER: simplex_app
+      DB_PASSWORD: ${DB_PASSWORD:?required}
+      DB_NAME: simplex_solver
+      SECRET_KEY: ${SECRET_KEY:?required}
+      BREVO_API_KEY: ${BREVO_API_KEY:?required}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:?required}
+      CONTACT_RECEIVER_EMAIL: ${CONTACT_RECEIVER_EMAIL:?required}
+      ADMIN_ENTRY_PATH: ${ADMIN_ENTRY_PATH:?required}
+      PUBLIC_HOST: ${PUBLIC_HOST:?required}
+      SESSION_COOKIE_SECURE: '1'
+      RATE_LIMIT_SQL: '1'
+      SIMPLEX_PRODUCTION: '1'
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private, edge]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?required}
+    ports: ['80:80','443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [edge]
+networks:
+  private:
+    internal: true
+  edge:
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:
