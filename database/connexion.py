@@ -1,5 +1,6 @@
 
 import os
+import ssl
 import pymysql
 
 from pathlib import Path
@@ -13,6 +14,11 @@ load_dotenv(racine / ".env")
 # Connexion a la base de donnees
 def get_connection():
 
+    options_tls = {}
+
+    if os.getenv("DB_SSL", "0") == "1" or os.getenv("VERCEL") == "1":
+        options_tls["ssl"] = ssl.create_default_context()
+
     return pymysql.connect(
         host=os.environ["DB_HOST"],
         port=int(os.environ["DB_PORT"]),
@@ -21,7 +27,8 @@ def get_connection():
         database=os.environ["DB_NAME"],
         charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,
-        connect_timeout=5, read_timeout=15, write_timeout=15
+        connect_timeout=15, read_timeout=15, write_timeout=15,
+        **options_tls
     )
 
 
