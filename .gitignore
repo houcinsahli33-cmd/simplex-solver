@@ -51,3 +51,6 @@ node_modules/
 Thumbs.db
 .DS_Store
 
+
+# Generated Vercel assets
+/public/static/

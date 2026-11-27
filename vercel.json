@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python build_vercel.py",
+  "functions": {
+    "wsgi.py": {
+      "includeFiles": "{templates/**,static/**}",
+      "excludeFiles": "{tests/**,docs/**,Sauvegarde_*/**}"
+    }
+  }
+}
