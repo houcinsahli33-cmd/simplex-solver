@@ -1,0 +1,15 @@
+/* V26: uniquement la connexion administrateur et sa vérification. */
+body.admin-v26 #root,body.admin-v26 .s20-app{display:contents}
+body.admin-v26 .auth22-layout .form-panel{min-height:clamp(450px,65vh,585px);gap:17px}
+body.admin-v26 .auth22-layout .auth-heading h1{font-size:clamp(24px,2.5vw,35px);letter-spacing:-1px}
+body.admin-v26 .auth22-layout .admin26-security{justify-content:center;padding:11px 12px;font-size:14px;background:#e9ddfa;gap:10px}
+body.admin-v26 .admin26-security .auth-icon{width:25px;height:25px}
+body.admin-v26 .auth22-layout form{gap:10px}
+body.admin-v26 .auth22-layout form .primary{margin-top:12px}
+body.admin-v26 .admin26-error,body.admin-v26 .admin26-status{margin:0;padding:11px 12px;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+body.admin-v26 .admin26-error{background:#fce9ea;color:#9d1b31}
+body.admin-v26 .admin26-status{background:#e6f7e9;color:#176b2d}
+body.admin-v26 .admin26-footer{display:flex;align-items:center;gap:10px;color:#554a73;font-size:13px;text-align:center;line-height:1.5}
+body.admin-v26 .admin26-footer::before,body.admin-v26 .admin26-footer::after{content:'';flex:1;height:1px;background:#d9c5f1;min-width:8px}
+@media(min-width:761px) and (max-height:760px){body.admin-v26 .auth22-layout .form-panel{min-height:0;gap:12px;padding:22px 25px}body.admin-v26 .auth22-layout .auth-heading .emblem{width:49px;height:49px;margin-bottom:7px}body.admin-v26 .auth22-layout .emblem .auth-icon{width:30px;height:30px}}
+@media(max-width:760px){body.admin-v26 .auth22-layout .form-panel{min-height:0;gap:15px}body.admin-v26 .auth22-layout .auth-heading h1{font-size:clamp(24px,6.8vw,32px)}}
