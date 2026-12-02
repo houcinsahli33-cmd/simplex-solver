@@ -145,3 +145,17 @@ def favori(id):
     if val:ecrire('INSERT IGNORE INTO favoris(utilisateur_id,resolution_id) VALUES (%s,%s)',(uid,id))
     else:ecrire('DELETE FROM favoris WHERE utilisateur_id=%s AND resolution_id=%s',(uid,id))
     return jsonify(message='Favori mis à jour.')
+
+
+@espace_bp.get('/api/admin/v31/dashboard')
+@requis(True)
+def dashboard_v31():
+    from database.connexion import read_scope
+    from controllers.admin_v27 import catalogue, moderation
+    from controllers.compte_v21 import support_admin
+    with read_scope():
+        result = {name: view().get_json() for name, view in (
+            ('stats', stats), ('users', users), ('contents', admin_contents),
+            ('logs', logs), ('settings', settings), ('tickets', support_admin),
+            ('resources', catalogue), ('moderation', moderation))}
+    return jsonify(result)

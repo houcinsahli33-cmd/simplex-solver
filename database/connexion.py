@@ -1,6 +1,9 @@
 
 import os
 import ssl
+from functools import lru_cache
+from contextvars import ContextVar
+from contextlib import contextmanager
 import pymysql
 
 from pathlib import Path
@@ -11,13 +14,53 @@ racine = Path(__file__).resolve().parent.parent
 load_dotenv(racine / ".env")
 
 
-# Connexion a la base de donnees
+# Reuse TLS trust configuration, not authenticated database sessions.
+@lru_cache(maxsize=1)
+def _tls_context():
+    return ssl.create_default_context()
+
+_read_scope = ContextVar('simplex_read_scope', default=None)
+
+class _ReadLease:
+    def __init__(self, connection):
+        self.connection = connection
+    def cursor(self, *args, **kwargs):
+        return self.connection.cursor(*args, **kwargs)
+    def close(self):
+        pass  # The enclosing read scope owns the connection.
+
+@contextmanager
+def read_scope():
+    # Only used for the read-only dashboard aggregation; no cross-request pool.
+    token = _read_scope.set([])
+    try:
+        yield
+    finally:
+        connections = _read_scope.get()
+        _read_scope.reset(token)
+        for connection in connections:
+            connection.close()
+
 def get_connection():
+    scope = _read_scope.get()
+    if scope is None:
+        return _connect()
+    if not scope:
+        connection = _connect()
+        try:
+            connection.autocommit(True)
+        except Exception:
+            connection.close()
+            raise
+        scope.append(connection)
+    return _ReadLease(scope[0])
+
+def _connect():
 
     options_tls = {}
 
     if os.getenv("DB_SSL", "0") == "1" or os.getenv("VERCEL") == "1":
-        options_tls["ssl"] = ssl.create_default_context()
+        options_tls["ssl"] = _tls_context()
 
     return pymysql.connect(
         host=os.environ["DB_HOST"],

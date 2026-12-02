@@ -80,4 +80,6 @@ def style_graphique(fig, C, R):
 
 
 
-from models.rapport_academique import rapport_pdf
+def rapport_pdf(*args, **kwargs):
+    from models.rapport_academique import rapport_pdf as generate
+    return generate(*args, **kwargs)
