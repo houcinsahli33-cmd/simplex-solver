@@ -9,6 +9,7 @@ from controllers.simplex_controller import bp
 from controllers.auth_controller import auth_bp
 from controllers.pages import pages_bp
 from controllers.espace import espace_bp
+from controllers.admin_v27 import bp27
 from controllers.compte_v21 import compte_bp
 from models.securite import reset_limits
 from models.sessions_privees import SessionsPrivees, verifier_chemin, contexte_admin
@@ -44,6 +45,7 @@ def create_app(config=None):
     app.register_blueprint(bp)
     app.register_blueprint(pages_bp)
     app.register_blueprint(espace_bp)
+    app.register_blueprint(bp27)
     app.register_blueprint(compte_bp)
     app.add_url_rule(app.config['ADMIN_ENTRY_PATH'], 'administration_privee', administration_privee)
     for name, view, method in [('csrf',csrf,'GET'),('connexion',connexion,'POST'),('verifier',verifier,'POST'),('renvoyer',renvoyer,'POST'),('session',session_active,'GET'),('deconnexion',deconnexion,'POST')]:

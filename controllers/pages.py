@@ -4,6 +4,9 @@ import time
 from models.cours_academiques import CHAPITRES, supports
 from models.contenu import COURS
 from models.exercices_pedagogiques import EXERCICES_GUIDES, SERIES, PDF_AUTORISES
+from models.catalogue_v27 import published, library
+from controllers.admin_v27 import serve_asset
+import re
 pages_bp=Blueprint('pages',__name__)
 PAGES={
 'accueil':('Accueil','⌂'), 'nouveau':('Nouveau problème','＋'), 'modelisation':('Modélisation','▤'), 'standard':('Forme standard','▧'), 'resolution':('Résolution','▦'), 'graphique':('Graphique','▥'), 'resultats':('Résultats','✓'), 'cours':('Cours','▣'), 'exercices':('Exercices','☷'), 'a-propos':('À propos','ⓘ'),
@@ -19,7 +22,7 @@ def page(nom):
         abort(403 if g.utilisateur else 404)
     if nom in ('compte','historique'):
         if not g.utilisateur:return redirect('/connexion')
-        return render_template('espace_v20.html',mode='user',vue='history' if nom=='historique' else 'home',uid=g.utilisateur['id'],exercices=EXERCICES_GUIDES,series=SERIES)
+        return render_template('espace_v20.html',mode='user',vue='history' if nom=='historique' else 'home',uid=g.utilisateur['id'],exercices=published('exercice'),series=published('td'))
     if nom in ('connexion','inscription','verification','mot-de-passe-oublie','reinitialisation','inscription-confirmee','reinitialisation-confirmee'):
         v=session.get('verification') or {}; grant=session.get('reset_grant') or {}
         age=max(0,time.time()-v.get('issued',0)); remaining=max(0,180-int(age)) if v else 0
@@ -32,23 +35,31 @@ def page(nom):
         return response
     if nom=='cours':
         numero=request.args.get('chapitre',1,type=int)
-        if not 1<=numero<=len(CHAPITRES):abort(404)
-        fichiers=supports()
-        return render_template('cours_v8.html',page=nom,titre=PAGES[nom][0],pages=PAGES,chapitres=CHAPITRES,chapitre=CHAPITRES[numero-1],numero=numero,fichiers=fichiers,cours_initiaux=COURS,taille=round(sum(f['taille'] for f in fichiers)/1024))
+        chapitres=published('cours')
+        if not 1<=numero<=len(chapitres):abort(404)
+        fichiers=library(chapitres)
+        return render_template('cours_v8.html',page=nom,titre=PAGES[nom][0],pages=PAGES,chapitres=chapitres,chapitre=chapitres[numero-1],numero=numero,fichiers=fichiers,cours_initiaux=COURS,taille=round(sum(f['taille'] for f in fichiers)/1024))
     if nom=='exercices':
-        return render_template('exercices_v12.html',page=nom,titre=PAGES[nom][0],pages=PAGES,exercices=EXERCICES_GUIDES,series=SERIES)
+        return render_template('exercices_v12.html',page=nom,titre=PAGES[nom][0],pages=PAGES,exercices=published('exercice'),series=published('td'))
     template = 'public_v4.html'  if nom in ('accueil','nouveau','modelisation','standard','resolution','graphique','resultats','cours','exercices','a-propos') else 'page.html'
     return render_template(template,page=nom,titre=PAGES[nom][0],pages=PAGES)
 
 @pages_bp.get('/cours/pdf/<nom>')
 def telecharger_cours(nom):
-    autorises={f['nom'] for f in supports()}|{'cours-complet.pdf'}
+    match=re.fullmatch(r'v27-([a-f0-9]{32})\.pdf',nom)
+    if match:return serve_asset(match.group(1))
+    autorises={f['nom'] for f in library(published('cours'))}|{'cours-complet.pdf'}
     if nom not in autorises:abort(404)
     dossier=Path(__file__).resolve().parents[1]/'static'/'cours'
     return send_from_directory(dossier,nom,as_attachment=True,download_name=nom,mimetype='application/pdf')
 
 @pages_bp.get('/exercices/td/<nom>')
 def telecharger_td(nom):
+    match=re.fullmatch(r'(.+)-(enonce|corrige)\.pdf',nom)
+    if not match:abort(404)
+    td=next((s for s in published('td') if s['slug']==match.group(1)),None)
+    if not td:abort(404)
+    if td.get(match.group(2)+'_id'):return serve_asset(td[match.group(2)+'_id'])
     if nom not in PDF_AUTORISES:abort(404)
     return send_from_directory(Path(__file__).resolve().parents[1]/'static'/'td',nom,as_attachment=True,download_name=nom,mimetype='application/pdf')
 

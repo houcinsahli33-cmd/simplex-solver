@@ -1,0 +1,20 @@
+-- Exécuter dans simplex_solver, avec le compte propriétaire de cette base.
+USE simplex_solver;
+CREATE TABLE IF NOT EXISTS catalogue_v27 (
+ categorie VARCHAR(16) NOT NULL, cle VARCHAR(64) NOT NULL,
+ ordre INT NOT NULL DEFAULT 0, statut VARCHAR(16) NOT NULL,
+ donnees JSON NOT NULL, modifie DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ PRIMARY KEY(categorie,cle)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS fichiers_v27 (
+ id CHAR(32) PRIMARY KEY, nom VARCHAR(180) NOT NULL, mime VARCHAR(40) NOT NULL,
+ donnees MEDIUMBLOB NOT NULL, taille INT NOT NULL,
+ cree_par INT NOT NULL, date_creation DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS moderation_v27 (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, utilisateur_id INT NOT NULL,
+ administrateur_id INT NOT NULL, statut VARCHAR(16) NOT NULL,
+ motif VARCHAR(1000) NOT NULL, date_creation DATETIME DEFAULT CURRENT_TIMESTAMP,
+ INDEX (utilisateur_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO migrations_app(nom) VALUES('v27');

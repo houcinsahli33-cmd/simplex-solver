@@ -6,7 +6,7 @@ class TestExercicesV12(unittest.TestCase):
     def setUp(self): self.client=create_app({'SECRET_KEY':'v'*64,'TESTING':True}).test_client()
     def test_page(self):
         r=self.client.get('/exercices');self.assertEqual(r.status_code,200);s=r.get_data(as_text=True)
-        for item in ('Séries de TD','exercices-v12.css?v=14','exercices-v12.js?v=14','Solution détaillée','ex-dialog'):
+        for item in ('Séries de TD','exercices-v12.css?v=14','exercices-v12.js?v=27','Solution détaillée','ex-dialog'):
             self.assertIn(item,s)
         for f in PDF_AUTORISES:self.assertIn('/exercices/td/'+f,s)
     def test_pdf(self):

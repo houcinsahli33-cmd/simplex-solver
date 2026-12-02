@@ -27,7 +27,9 @@ def contenus():
     import pymysql
     try: rows=lire("SELECT id,categorie,titre,contenu,donnees FROM contenus WHERE statut='publie' ORDER BY id")
     except (pymysql.MySQLError,KeyError):return jsonify(cours=[{'titre':a,'contenu':b} for a,b in COURS],exercices=EXERCICES)
-    return jsonify(cours=[r for r in rows if r['categorie']=='cours'],exercices=[dict(json.loads(r['donnees']),titre=r['titre'],solution=r['contenu']) for r in rows if r['categorie']=='exercice' and r['donnees']])
+    from models.catalogue_v27 import legacy_exercise
+    exercices=[dict(json.loads(r['donnees']),titre=r['titre'],solution=r['contenu']) for r in rows if r['categorie']=='exercice' and r['donnees']]
+    return jsonify(cours=[r for r in rows if r['categorie']=='cours'],exercices=[p for p in exercices if legacy_exercise(p)])
 @espace_bp.get('/api/historique')
 @requis()
 def historique():return jsonify(lire('SELECT r.id,p.titre,p.type_optimisation,r.methode,r.statut,r.valeur_optimale,r.date_resolution, EXISTS(SELECT 1 FROM favoris f WHERE f.resolution_id=r.id AND f.utilisateur_id=p.utilisateur_id) AS favori FROM resolutions r JOIN problemes p ON p.id=r.probleme_id WHERE p.utilisateur_id=%s ORDER BY r.id DESC LIMIT 200',(g.utilisateur['id'],)))
@@ -96,9 +98,8 @@ def users():return jsonify(lire('SELECT id,nom,prenom,email,role,statut,date_cre
 @espace_bp.patch('/api/admin/utilisateurs/<int:id>')
 @requis(True)
 def user_status(id):
-    s=body().get('statut')
-    if s not in ('actif','bloque') or id==g.utilisateur['id']:return jsonify(message='Action non autorisée.'),400
-    n=ecrire("UPDATE utilisateurs SET statut=%s WHERE id=%s AND role='utilisateur'",(s,id));journal('Modification statut utilisateur',g.utilisateur['id']);return jsonify(message='Statut mis à jour.' if n else 'Aucune modification.')
+    from controllers.admin_v27 import moderate
+    return moderate(id)
 @espace_bp.get('/api/admin/contenus')
 @requis(True)
 def admin_contents():return jsonify(lire('SELECT * FROM contenus ORDER BY id DESC LIMIT 300'))

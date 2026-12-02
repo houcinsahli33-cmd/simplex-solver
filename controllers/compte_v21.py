@@ -23,9 +23,12 @@ def exercice_hash(p):
     return hashlib.sha256(json.dumps(data,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
 
 def exercices_autorises():
-    all_ex=list(EXERCICES_GUIDES)
+    from models.catalogue_v27 import published, legacy_exercise
+    all_ex=published('exercice')
     for r in lire("SELECT donnees FROM contenus WHERE categorie='exercice' AND statut='publie' AND donnees IS NOT NULL"):
-        try: all_ex.append(json.loads(r['donnees']))
+        try:
+            p=json.loads(r['donnees'])
+            if legacy_exercise(p):all_ex.append(p)
         except (ValueError,TypeError): continue
     result={}
     for p in all_ex:
