@@ -73,3 +73,37 @@ body.public-v4{margin:0} #root{flex:1;display:flex;min-width:0}.s20-app{display:
 @media(max-width:700px){.s20-app .s20-support-grid{grid-template-columns:1fr}.s20-app .s20-sidebar .s20-mobile-toggle{display:flex;align-items:center}.s20-app .s20-sidebar nav{display:none}.s20-app .s20-sidebar nav.s20-nav-open{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.s20-app .s20-sidebar nav button{white-space:normal}.s20-app .s20-sidebar .s20-logout{align-self:flex-end;padding:.5rem .7rem;border:0}}
 
 .s21-avatar{width:96px;height:96px;object-fit:cover;border-radius:50%;border:2px solid #ded0ff}.s20-table td{overflow-wrap:anywhere}.s20-form textarea{width:100%;resize:vertical}.s20-avatar-block input[type=file]{max-width:100%}
+
+/* V25 — Mes informations uniquement. Aucun style global modifié. */
+.s20-app .s25-profile{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1rem;align-items:stretch;min-width:0}
+.s25-profile>.s20-card:first-child{grid-row:span 2;display:flex;flex-direction:column}
+.s25-profile.s25-no-prefs>.s20-card:first-child{grid-row:auto}
+.s20-app .s25-profile>.s20-card{padding:1rem 1.15rem;border:1px solid #ded0f7;border-radius:1.15rem;background:linear-gradient(150deg,#fff,#fcfaff);box-shadow:0 5px 16px #5129a012}
+.s20-app .s25-profile>.s20-card>h2{margin:0 0 .85rem;padding:.7rem .85rem;border:0;border-radius:.7rem;background:linear-gradient(110deg,#f1e8ff,#ebe1fa);font-size:1.18rem;line-height:1.3}
+.s20-app .s25-profile .s20-avatar-block{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;padding:.65rem 0 0;text-align:center;min-width:0}
+.s25-profile .s21-avatar{width:8rem;height:8rem;object-fit:cover;box-sizing:border-box;border:3px solid #e8d8ff;background:#f1e9ff;box-shadow:0 3px 12px #7a37d31a}
+.s25-profile .s25-name{font-size:1.45rem;line-height:1.25;overflow-wrap:anywhere;max-width:100%;margin:.35rem 0 .1rem}
+.s20-app .s25-profile .s25-email,.s25-profile .s25-date{display:flex;align-items:center;justify-content:center;gap:.5rem;max-width:100%;font-size:.9rem;margin:0;color:#544b6d;line-height:1.5}
+.s25-email span{min-width:0;overflow-wrap:anywhere}.s25-profile .s25-email .ui-icon,.s25-profile .s25-date .ui-icon{flex:none;width:1.1rem;height:1.1rem;color:#7319d9}
+.s25-photo-actions{display:grid;gap:.6rem;width:100%;padding-top:.95rem;border-top:1px solid #e7dcf6;margin-top:.45rem;box-sizing:border-box}
+.s25-profile .s25-photo-picker,.s25-profile .s25-photo-actions>.v4-secondary{display:flex;align-items:center;justify-content:center;gap:.55rem;position:relative;width:100%;min-height:2.65rem;padding:.55rem .75rem;border-radius:.65rem;box-sizing:border-box;font-size:.94rem;font-weight:700;cursor:pointer;text-align:center;white-space:normal}
+.s25-profile .s25-photo-picker{border:1px solid #8d37e8;color:#6613cc;background:#fff;overflow:hidden}
+.s25-profile .s25-photo-picker:hover{background:#f5efff}.s25-profile .s25-photo-picker:focus-within{outline:2px solid #8f47e3;outline-offset:3px}
+.s25-photo-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.s25-profile .s25-photo-actions>.v4-secondary{background:#f1e8fd;border:1px solid #e6d6fb;box-shadow:none;color:#6613cc}
+.s25-profile .s25-photo-actions .ui-icon{width:1.15rem;height:1.15rem;flex:none}
+.s20-app .s25-profile .s20-form{gap:.7rem}.s20-app .s25-profile .s25-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.s20-app .s25-profile .s20-field{gap:.32rem;font-size:.87rem;min-width:0}
+.s20-app .s25-profile .s20-field input,.s20-app .s25-profile .s20-field select{min-height:2.5rem;padding:.55rem .7rem;border-color:#dbcef3;border-radius:.6rem;font-size:.94rem}
+.s20-app .s25-profile .s20-form>.v4-primary{justify-self:stretch;min-height:2.65rem;font-size:.95rem;padding:.55rem .75rem;white-space:normal;line-height:1.3}
+.s20-app .s25-profile .s25-notifications{display:flex;gap:.65rem;padding:.55rem .7rem;border:1px solid #e8def6;background:#faf7ff;border-radius:.65rem;color:#21173e;cursor:pointer}
+.s25-profile .s25-notifications>.ui-icon{width:1.5rem;height:1.5rem;color:#7715e0;flex:none}
+.s25-notification-text{flex:1;min-width:0;font-size:.87rem}.s25-notification-text small{display:block;color:#655b77;font-size:.76rem;margin-top:.15rem;line-height:1.35}
+.s25-profile .s25-notifications input{appearance:none;width:2.55rem;height:1.4rem;border:1px solid #a79abf;border-radius:2rem;background:#c9bedc;position:relative;flex:none;cursor:pointer;margin:0}
+.s25-profile .s25-notifications input::after{content:'';position:absolute;top:2px;left:2px;width:calc(1.4rem - 6px);height:calc(1.4rem - 6px);border-radius:50%;background:#fff;box-shadow:0 1px 3px #38245c33}
+.s25-profile .s25-notifications input:checked{background:#7815dc;border-color:#7815dc}.s25-profile .s25-notifications input:checked::after{left:auto;right:2px}
+@media(max-width:850px){.s20-app .s25-profile{grid-template-columns:minmax(0,1fr)}.s25-profile>.s20-card:first-child{grid-row:auto}.s25-photo-actions{max-width:24rem}.s20-app .s25-profile .s20-avatar-block{padding:.4rem 0 0}}
+@media(max-width:420px){.s20-app .s25-profile .s25-fields{grid-template-columns:minmax(0,1fr)}.s20-app .s25-profile>.s20-card{padding:.85rem}.s25-profile .s21-avatar{width:6rem;height:6rem}}
+/* Neutraliser les marges historiques des champs, seulement dans ces cartes. */
+.s25-profile .s20-field,.s25-profile .s25-photo-picker,.s25-profile .s25-notifications{margin:0}
+.s25-profile .s20-field input,.s25-profile .s20-field select,.s25-profile .s25-photo-picker input{margin:0}

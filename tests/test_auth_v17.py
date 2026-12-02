@@ -13,7 +13,21 @@ class AuthV17(unittest.TestCase):
         with self.c.session_transaction() as s:s['verification']={'email':'test@example.org','usage':usage,'nonce':'nonce','issued':time.time()-age}
     def test_common_template(self):
         for p in ('connexion','inscription','verification','mot-de-passe-oublie','reinitialisation'):
-            r=self.c.get('/'+p);self.assertIn(b'auth-v17.css',r.data);self.assertIn(b'auth-panel-v17.jpg',r.data);self.assertNotIn(b'class="sidebar"',r.data)
+            r=self.c.get('/'+p);self.assertIn(b'auth-v17.css',r.data);self.assertNotIn(b'class="sidebar"',r.data)
+            if p in ('connexion','inscription','mot-de-passe-oublie','verification','reinitialisation'):
+                self.assertIn(b'auth-v22.css',r.data);self.assertIn(b'auth-illustration-v22.webp',r.data)
+                self.assertIn(b'id="auth-form"',r.data);self.assertIn(b'id="submit-auth"',r.data)
+                if p in ('connexion','inscription','mot-de-passe-oublie'):self.assertIn(b'name="email"',r.data)
+                if p in ('connexion','inscription'):self.assertIn(b'name="mot_de_passe"',r.data)
+                if p=='mot-de-passe-oublie':self.assertIn(b'Recevoir un code',r.data)
+                if p=='verification':
+                    self.assertEqual(r.data.count(b'class="otp-digit"'),6)
+                    for marker in (b'id="expiry"',b'id="expiry-bar"',b'id="resend"',b'Recommencer la demande'):self.assertIn(marker,r.data)
+                if p=='inscription':
+                    for name in ('nom','prenom','confirmation'):self.assertIn(f'name="{name}"'.encode(),r.data)
+                if p=='reinitialisation':
+                    for marker in (b'name="mot_de_passe"',b'name="confirmation"',b'id="rule-length"',b'id="rule-match"',b'minlength="12"',b'data-grant="0"'):self.assertIn(marker,r.data)
+                    self.assertIn(b'disabled',r.data)
         self.pending();r=self.c.get('/verification');self.assertEqual(r.data.count(b'class="otp-digit"'),6);self.assertIn(b'3 minutes',r.data)
     def test_reset_requires_verified_code(self):
         self.pending();self.assertEqual(self.post('reset',{'code':'123456','mot_de_passe':'long-password-123','confirmation':'long-password-123'}).status_code,400)
@@ -24,9 +38,13 @@ class AuthV17(unittest.TestCase):
             self.assertTrue(self.post('verifier',{'code':'123456'}).json['reset_verified']);v.assert_called_once_with('test@example.org','123456','nonce')
         with self.c.session_transaction() as s:self.assertNotIn('verification',s);self.assertEqual(s['reset_grant']['nonce'],'grant')
         self.assertEqual(self.post('renvoyer',{}).status_code,400)
+        r=self.c.get('/reinitialisation');self.assertEqual(r.status_code,200);self.assertNotIn(b'data-grant="0"',r.data)
         with patch('controllers.auth_controller.consommer_reset',return_value=9) as c,patch('controllers.auth_controller.journal'):
             self.assertEqual(self.post('reset',{'mot_de_passe':'new-password-123','confirmation':'new-password-123'}).status_code,200);self.assertEqual(c.call_args.args[:2],('test@example.org','grant'))
-        self.assertEqual(self.c.get('/reinitialisation-confirmee').status_code,200);self.assertEqual(self.post('reset',{'mot_de_passe':'new-password-123','confirmation':'new-password-123'}).status_code,400)
+        r=self.c.get('/reinitialisation-confirmee');self.assertEqual(r.status_code,200)
+        for marker in (b'auth-v22.css',b'auth-illustration-v22.webp',b'class="notice success"',b'class="primary" href="/connexion"'):self.assertIn(marker,r.data)
+        self.assertNotIn(b'id="auth-form"',r.data)
+        self.assertEqual(self.post('reset',{'mot_de_passe':'new-password-123','confirmation':'new-password-123'}).status_code,400)
     def test_signup_confirmation(self):
         self.pending('inscription')
         with patch('controllers.auth_controller.consommer',return_value=9),patch('controllers.auth_controller.rechercher_par_id',return_value={'id':9}),patch('controllers.auth_controller.journal'):

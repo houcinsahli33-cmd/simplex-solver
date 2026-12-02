@@ -78,6 +78,6 @@ class EspacesV20(unittest.TestCase):
             r=self.c.get('/api/admin/stats');self.assertEqual(r.status_code,200);self.assertEqual(r.json['utilisateurs'],12)
     def test_user_interface(self):
         self.login('user',self.user)
-        r=self.c.get('/compte');self.assertIn(b'espace.js?v=210',r.data);self.assertIn(b'data-uid="1"',r.data)
+        r=self.c.get('/compte');self.assertIn(b'espace.js?v=250',r.data);self.assertIn(b'data-uid="1"',r.data)
         self.assertIn(b'data-uid="1"',self.c.get('/exercices').data)
         self.assertNotIn(b'data-mode="admin"',r.data)
