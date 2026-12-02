@@ -6,3 +6,19 @@ body.admin-v27{margin:0;background:#eee5fc;color:#160c43;font-family:Arial,sans-
 @media(max-width:720px){.admin-v27 .s20-app .s20-sidebar .s20-mobile-toggle{display:flex}.admin-v27 .s20-app .s20-sidebar nav.s20-nav-open{grid-template-columns:1fr 1fr}.admin-v27 .s20-sidebar nav button{white-space:normal}.v29-header .v29-profile{font-size:12px}}
 .admin-v27 .v28-dialog[aria-busy=true] .v28-editor-footer{pointer-events:none;opacity:.65}.admin-v27 .v28-dialog.v28-danger .v28-dialog-icon{background:#ffe9ed;color:#b42332}
 .v29-course-note{display:flex;align-items:center;gap:10px;background:#eadcfc;color:#23104d;padding:12px;border-radius:12px;font-size:14px;margin-bottom:18px}.v29-course-note .ui-icon{color:#7900df;flex:none}.admin-v27 .s20-app .v28-dialog .v28-group .s20-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-v27 .s20-app .v29-stats .s20-stat>div{position:relative;z-index:1}.admin-v27 .v29-header .s20-dropdown{min-width:12rem}.admin-v27 .s20-app .v28-dialog.v29-logout .v28-dialog-icon{width:78px;height:78px}.admin-v27 .v28-dialog.v29-logout .v28-dialog-icon .ui-icon{width:42px;height:42px}
+
+/* V30 — stretch the admin grid item; do not resize overlays or public pages. */
+.admin-v27 .s20-app .s20-admin .s20-main {
+  width:100%; max-width:none; min-width:0; margin:0;
+  justify-self:stretch; align-self:stretch; box-sizing:border-box;
+  padding-inline:clamp(18px,2vw,30px);
+}
+.admin-v27 .s20-app .s20-admin .s20-main > * {min-width:0; max-width:100%;}
+.admin-v27 .s20-main .s20-table-wrap {max-width:100%; min-width:0; overflow-x:auto;}
+.admin-v27 .s20-main .s20-chart svg {width:100%; height:clamp(220px,34vh,350px); max-width:100%;}
+.admin-v27 .s20-main .s20-stat {min-width:0; overflow-wrap:anywhere;}
+.admin-v27 .s20-main .s20-grid > *, .admin-v27 .s20-main .v29-pair > * {min-width:0;}
+@media(max-width:720px){
+ .admin-v27 .s20-app .s20-admin .s20-main {padding-inline:10px;}
+ .admin-v27 .s20-main .s20-chart svg {height:220px;}
+}
