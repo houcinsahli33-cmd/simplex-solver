@@ -1,6 +1,7 @@
 
 import os
 import ssl
+import certifi
 from functools import lru_cache
 from contextvars import ContextVar
 from contextlib import contextmanager
@@ -17,7 +18,7 @@ load_dotenv(racine / ".env")
 # Reuse TLS trust configuration, not authenticated database sessions.
 @lru_cache(maxsize=1)
 def _tls_context():
-    return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
 
 _read_scope = ContextVar('simplex_read_scope', default=None)
 
