@@ -60,7 +60,7 @@ def journal(action, uid=None):
     except pymysql.MySQLError: pass
 
 def configuration():
-    default={'max_iterations':1000,'max_dimension':20,'maintenance':0,'journalisation':1,'double_auth':0}
+    default={'max_iterations':1000,'max_dimension':50,'maintenance':0,'journalisation':1,'double_auth':0}
     try:
         c=get_connection()
         try:

@@ -1,4 +1,5 @@
 import os
+import time
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
@@ -29,6 +30,7 @@ def create_app(config=None):
     if len(app.config['SECRET_KEY']) < 32: raise RuntimeError('SECRET_KEY absente ou trop courte dans .env.')
     app.config['ADMIN_ENTRY_PATH']=verifier_chemin(app.config['ADMIN_ENTRY_PATH'])
     app.config['SIMPLEX_PRODUCTION']=os.getenv('SIMPLEX_PRODUCTION')=='1'
+    app.config['V32_HOME_CACHE']=os.getenv('V32_HOME_CACHE')=='1'
     if app.config['SIMPLEX_PRODUCTION']:
         if not app.config['SESSION_COOKIE_SECURE'] or not app.config['RATE_LIMIT_SQL']:
             raise RuntimeError('Production : cookies HTTPS et limites SQL requis.')
@@ -41,6 +43,15 @@ def create_app(config=None):
         # Only behind the single trusted reverse proxy; no direct app port published.
         app.wsgi_app=ProxyFix(app.wsgi_app,x_for=1,x_proto=1)
     app.session_interface=SessionsPrivees()
+    @app.before_request
+    def _charge_start():
+        g._charge_started=time.perf_counter()
+    @app.after_request
+    def _charge_end(response):
+        started=getattr(g,'_charge_started',None)
+        if started is not None and os.getenv('SIMPLEX_TIMING')=='1':
+            response.headers.add('Server-Timing',f'app;dur={(time.perf_counter()-started)*1000:.3f}')
+        return response
     app.register_blueprint(auth_bp)
     app.register_blueprint(bp)
     app.register_blueprint(pages_bp)

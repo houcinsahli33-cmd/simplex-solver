@@ -1,3 +1,4 @@
+from models.cache_accueil_v32 import render_home_cached
 from flask import Blueprint, render_template, g, redirect, url_for, abort, request, send_from_directory, session, make_response
 from pathlib import Path
 import time
@@ -42,7 +43,7 @@ def page(nom):
     if nom=='exercices':
         return render_template('exercices_v12.html',page=nom,titre=PAGES[nom][0],pages=PAGES,exercices=published('exercice'),series=published('td'))
     template = 'public_v4.html'  if nom in ('accueil','nouveau','modelisation','standard','resolution','graphique','resultats','cours','exercices','a-propos') else 'page.html'
-    return render_template(template,page=nom,titre=PAGES[nom][0],pages=PAGES)
+    return render_home_cached(template,page=nom,titre=PAGES[nom][0],pages=PAGES)
 
 @pages_bp.get('/cours/pdf/<nom>')
 def telecharger_cours(nom):
@@ -51,7 +52,20 @@ def telecharger_cours(nom):
     autorises={f['nom'] for f in library(published('cours'))}|{'cours-complet.pdf'}
     if nom not in autorises:abort(404)
     dossier=Path(__file__).resolve().parents[1]/'static'/'cours'
-    return send_from_directory(dossier,nom,as_attachment=True,download_name=nom,mimetype='application/pdf')
+    # V32_COURS_PDF_BILINGUES: preserve the original allowlist and French files.
+    noms_anglais = {'01-programmation-lineaire.pdf': '01-linear-programming-en.pdf', '02-principe-simplexe.pdf': '02-simplex-principles-en.pdf', '03-tableau-simplexe.pdf': '03-simplex-tableau-en.pdf', '04-regles-pivot.pdf': '04-pivot-rules-en.pdf', '05-cas-particuliers.pdf': '05-special-cases-en.pdf', '06-grand-m.pdf': '06-big-m-en.pdf', '07-deux-phases.pdf': '07-two-phase-method-en.pdf', 'cours-complet.pdf': 'complete-course-en.pdf'}
+    langue = request.args.get('lang', request.cookies.get('simplex_lang', 'fr'))
+    anglais = langue == 'en' and nom in noms_anglais
+    if anglais:
+        response = send_from_directory(dossier/'en', nom, as_attachment=True,
+                                       download_name=noms_anglais[nom], mimetype='application/pdf')
+    else:
+        response = send_from_directory(dossier, nom, as_attachment=True,
+                                       download_name=nom, mimetype='application/pdf')
+    response.headers['Content-Language'] = 'en' if anglais else 'fr'
+    response.vary.add('Cookie')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 @pages_bp.get('/exercices/td/<nom>')
 def telecharger_td(nom):
@@ -61,7 +75,17 @@ def telecharger_td(nom):
     if not td:abort(404)
     if td.get(match.group(2)+'_id'):return serve_asset(td[match.group(2)+'_id'])
     if nom not in PDF_AUTORISES:abort(404)
-    return send_from_directory(Path(__file__).resolve().parents[1]/'static'/'td',nom,as_attachment=True,download_name=nom,mimetype='application/pdf')
+    # V32_TD_PDF_BILINGUES
+    dossier = Path(__file__).resolve().parents[1]/'static'/'td'
+    noms_anglais = {'td1-corrige.pdf': 'td1-solutions-en.pdf', 'td1-enonce.pdf': 'td1-problem-sheet-en.pdf', 'td2-corrige.pdf': 'td2-solutions-en.pdf', 'td2-enonce.pdf': 'td2-problem-sheet-en.pdf', 'td3-corrige.pdf': 'td3-solutions-en.pdf', 'td3-enonce.pdf': 'td3-problem-sheet-en.pdf'}
+    langue = request.args.get('lang', request.cookies.get('simplex_lang', 'fr'))
+    anglais = langue == 'en' and nom in noms_anglais
+    response = send_from_directory(dossier/'en' if anglais else dossier, nom, as_attachment=True,
+                                   download_name=noms_anglais[nom] if anglais else nom, mimetype='application/pdf')
+    response.headers['Content-Language'] = 'en' if anglais else 'fr'
+    response.vary.add('Cookie')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
 
 @pages_bp.post('/api/contact')
 def contact():

@@ -1,0 +1,12 @@
+/* V32 : styles exclusivement réservés au sélecteur. */
+.v32-lang{position:relative;flex:none;color:#e5baff;font:650 .92rem Arial,sans-serif;line-height:1.2;z-index:30;align-self:center}
+.v32-lang summary{display:flex;align-items:center;justify-content:center;gap:.48rem;cursor:pointer;list-style:none;border:2px solid #9d26ff;border-radius:999px;padding:.52rem .95rem;white-space:nowrap;background:transparent;color:inherit}
+.v32-lang summary::-webkit-details-marker{display:none}.v32-lang summary::marker{content:''}
+.v32-lang summary svg{width:1.05rem;height:1.05rem;flex:none}.v32-lang summary svg:last-child{width:.72rem;height:.72rem}
+.v32-lang-menu{position:absolute;top:calc(100% + .4rem);left:50%;transform:translateX(-50%);min-width:9.8rem;background:white;border:1px solid #e4dcf4;border-radius:.48rem;box-shadow:0 6px 20px #0b14382b;padding:.32rem;color:#0b1438}
+.v32-lang-menu button{display:flex;align-items:center;gap:.32rem;width:100%;text-align:left;border:0;border-radius:.3rem;background:white;color:#0b1438;padding:.52rem .35rem;font:500 .86rem Arial,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none}
+.v32-lang-menu button:hover{background:#f1e9ff}.v32-lang-menu .v32-tick{color:#7514dd;width:.85rem;visibility:hidden;flex:none}.v32-lang-menu button[aria-pressed=true] .v32-tick{visibility:visible}.v32-lang-menu .v32-flag{width:1rem;height:.72rem;flex:none;border-radius:1px}
+.v32-lang summary:focus-visible,.v32-lang-menu button:focus-visible{outline:2px solid #ad30ff;outline-offset:2px}
+@media(min-width:1251px){.public-v4 .v4-header:has(.v32-lang){gap:.65rem;padding-inline:2.1rem}.public-v4 .v4-header:has(.v32-lang) .v4-tagline{padding-left:1rem;min-width:0;white-space:normal}.public-v4 .v4-header:has(.v32-lang) .v4-account{gap:.6rem;padding-left:.85rem}}
+@media(max-width:850px){.public-v4 .v4-header:has(.v32-lang){flex-wrap:wrap}.v32-lang summary{padding:.42rem .65rem}.v32-lang-menu{left:auto;right:0;transform:none}}
+.auth22-header .v32-lang{color:#6b10e2}.v32-lang-fallback{position:absolute;top:.65rem;right:1rem;z-index:50;background:#0b1438;border-radius:999px}

@@ -108,9 +108,10 @@ def _avec_objectifs(T, base, *couts):
 def _pivot(T, ligne, colonne):
     p = T[ligne, colonne]
     T[ligne] = T[ligne] / p
-    for i in range(len(T)):
-        if i != ligne:
-            T[i] -= T[i, colonne] * T[ligne]
+    # V32 : meme elimination de Gauss-Jordan, vectorisee.
+    facteurs = T[:, colonne].copy()
+    facteurs[ligne] = 0.0
+    T -= facteurs[:, None] * T[ligne].copy()[None, :]
     # Fixe les valeurs exactes de la colonne pivot, sans arrondir tout le tableau.
     T[:, colonne] = 0.0
     T[ligne, colonne] = 1.0
@@ -144,8 +145,9 @@ def _simplexe(T, base, noms, R, phase, objectifs, eps, limite, garder):
         # En Grand M, la premiere composante non nulle determine le signe.
         # Une composante proche de zero est neutralisee selon epsilon.
         couts_reduits = {}
+        base_set = set(base)
         for j in range(len(noms)):
-            if j not in base:
+            if j not in base_set:
                 cle = tuple(0.0 if abs(v) <= eps else float(v) for v in T[m:, j])
                 premier = next((v for v in cle if v != 0.0), 0.0)
                 if premier < 0:
@@ -282,6 +284,15 @@ def _coeur(C, A, b, signes, sens, methode, eps, limite, garder):
             R.rayon = rayon[:n]
         else:
             R.x = x; R.z = float(C @ x)
+            # V32_PERFORMANCE_CERTIFICAT
+            # Si tous les couts reduits hors base sont strictement positifs,
+            # tout autre optimum doit annuler ces variables. La base impose
+            # alors un unique point. En cas de doute, garder le test complet.
+            hors_base = np.ones(len(noms), dtype=bool)
+            hors_base[base] = False
+            rc = U[-1, :-1][hors_base]
+            seuil = max(10*eps, 64*np.finfo(float).eps*max(1., float(np.max(np.abs(U[-1, :-1]), initial=0.))))
+            R._certificat_unique_v32 = bool(np.all(rc > seuil))
             R.ecarts = np.array([(b[i]-A[i]@x) if s=='<=' else (A[i]@x-b[i]) if s=='>=' else 0.0 for i,s in enumerate(signes)])
             R.ecarts[np.abs(R.ecarts) <= eps] = 0
     return R
@@ -294,6 +305,9 @@ def resoudre(C, A, b, signes, type_optimisation='MAX', methode='auto', *, epsilo
         raise ValueError('Tolerance positive et limite entiere non negative requises.')
     R = _coeur(C,A,b,signes,sens,methode,epsilon,max_iterations,garder_historique)
     if R.statut != 'optimal' or not detecter_multiples:
+        return R
+    if getattr(R, '_certificat_unique_v32', False):
+        R.solutions_multiples = False
         return R
     # Une colonne de cout reduit nul ne suffit pas si le pivot est degenere.
     # On explore la face optimale en maximisant/minimisant chaque x_j.

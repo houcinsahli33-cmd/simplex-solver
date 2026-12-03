@@ -1,0 +1,54 @@
+/* V32: scoped adaptations. No changes to normal dimensions or shared navigation. */
+@media screen {
+.public-v4.v32-large-layout .model-grid,
+.public-v4.v32-large-layout .resolution-grid,
+.public-v4.v32-large-layout .results-grid {grid-template-columns:minmax(0,1fr);align-items:start}
+.public-v4.v32-large-layout .standard-grid {grid-template-columns:minmax(0,1fr);align-items:start}
+.public-v4.v32-large-layout .standard-arrow {transform:rotate(90deg);justify-self:center}
+.public-v4.v32-large-layout .standard-equivalent {grid-template-columns:minmax(0,1fr);align-items:start}
+.public-v4.v32-large-layout .model-grid .v4-stack {grid-template-rows:auto auto}
+.public-v4.v32-large-layout .preview-layout {display:block;min-width:0}
+.public-v4.v32-large-layout .preview-layout .preview-art {display:none}
+.public-v4.v32-large-layout .math-model {min-width:0;align-content:start}
+.public-v4.v32-large-layout .math-objective,
+.public-v4.v32-large-layout .math-constraints {flex-direction:column;align-items:stretch;gap:.5rem;min-width:0}
+.public-v4.v32-large-layout .math-label {align-self:flex-start}
+.public-v4.v32-large-layout .math-expression {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.public-v4.v32-large-layout .math-constraints .math-expression,
+.public-v4.v32-large-layout #introduced {max-height:32rem;overflow:auto;overscroll-behavior:contain;padding-right:.65rem}
+.public-v4.v32-large-layout .math-constraints .math-expression>div {padding:.4rem 0;border-bottom:1px solid #e9e0f7}
+.public-v4.v32-large-layout .math-constraints .math-expression>div:last-child {border-bottom:0}
+.public-v4.v32-large-layout #objective {display:flex;flex-wrap:wrap;flex:1 1 100%;min-width:0}
+.public-v4.v32-large-layout #constraints {max-height:38rem;overflow:auto;overscroll-behavior:contain}
+.public-v4.v32-large-layout #constraints .constraint {flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem .6rem}
+.public-v4.v32-large-layout #constraints .constraint-index {align-self:flex-start}
+.public-v4.v32-large-layout #constraints .constraint:nth-child(even) {background:#f5f0fc}
+.public-v4.v32-large-layout .v4-tabs {max-width:100%;min-width:0;overflow-x:auto;gap:.55rem}
+.public-v4.v32-large-layout .v4-tabs .tab {flex:0 0 auto}
+.public-v4.v32-large-layout .v32-wide-table {max-height:34rem;overflow:auto;overscroll-behavior:contain;position:relative;scrollbar-width:auto}
+.public-v4.v32-large-layout .v32-wide-table table {width:max-content;min-width:100%;table-layout:auto;white-space:nowrap}
+.public-v4.v32-large-layout .v32-wide-table :is(th,td) {min-width:4.2rem;padding:.55rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.public-v4.v32-large-layout .v32-wide-table thead th {position:sticky;top:0;z-index:2}
+.public-v4.v32-large-layout .v4-result-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));align-items:stretch}
+.public-v4.v32-large-layout .v4-result-values>div:first-child {grid-column:1/-1;min-width:0}
+.public-v4.v32-large-layout .v4-result-values>div {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;display:block;line-height:1.35}
+.public-v4.v32-large-layout #interpretation {max-height:32rem;overflow:auto;overscroll-behavior:contain}
+.public-v4.v32-large-layout #interpretation .checkline {overflow-wrap:anywhere;min-width:0}
+.public-v4.v32-large-layout .v32-import-grid {grid-template-columns:minmax(0,1fr);align-items:start}
+.public-v4.v32-large-layout .v32-math-preview>div {display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.public-v4.v32-large-layout .v32-math-preview output {display:block;min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.public-v4.v32-large-layout #v32-constraints {max-height:32rem;overflow:auto;overscroll-behavior:contain}
+.public-v4.v32-large-layout #v32-preview-note {overflow-wrap:anywhere;white-space:normal}
+/* Numeric overflow is independently guarded, even for a 2-variable model. */
+.public-v4 .v4-result-values.v32-long-result {min-width:0;max-width:100%}
+.public-v4 .v4-result-values>.v32-fit-number {box-sizing:border-box;min-width:0;max-width:100%;flex:1 1 100%;white-space:normal;overflow-wrap:anywhere;text-align:center;display:block;line-height:1.35}
+.public-v4 .v4-detail-row>.v32-fit-number {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;flex-shrink:1}
+.public-v4 .v4-detail-row:has(>.v32-fit-number) {flex-wrap:wrap}
+.public-v4 :is(#objective,#constraints) input.v32-fit-input {width:min(var(--v32-input-width),100%)!important;max-width:100%;font-variant-numeric:tabular-nums}
+@media(max-width:600px) {
+.public-v4.v32-large-layout .v4-result-values {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+.public-v4.v32-large-layout #constraints .constraint {gap:.4rem;padding:.65rem .35rem}
+.public-v4.v32-large-layout .v32-wide-table {max-height:28rem}
+.public-v4.v32-large-layout .v32-import-grid {min-width:0}
+}
+}

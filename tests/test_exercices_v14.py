@@ -5,7 +5,7 @@ class TestExercicesV14(unittest.TestCase):
     def test_controls(self):
         c=create_app({'SECRET_KEY':'t'*64,'TESTING':True}).test_client()
         html=c.get('/exercices').get_data(as_text=True)
-        for text in ['ex-solution-pdf','ex-solution-statement','ex-solution-badge','exercices-v12.js?v=27']:
+        for text in ['ex-solution-pdf','ex-solution-statement','ex-solution-badge','exercices-v12.js?v=42']:
             self.assertIn(text,html)
     def test_scope(self):
         js=(Path(__file__).resolve().parents[1]/'static/js/exercices-v12.js').read_text(encoding='utf-8')

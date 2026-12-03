@@ -46,7 +46,7 @@ def enregistrer():
     try:
         with c.cursor() as cur:
             cur.execute('INSERT INTO problemes(utilisateur_id,titre,type_optimisation,nombre_variables,nombre_contraintes,coefficients_objectif) VALUES(%s,%s,%s,%s,%s,%s)',(uid,titre.strip(),sens,len(C),len(b),dump(C))); pid=cur.lastrowid
-            for i,(a,v,s) in enumerate(zip(A,b,signes),1):cur.execute('INSERT INTO contraintes(probleme_id,numero,coefficients,signe,second_membre) VALUES(%s,%s,%s,%s,%s)',(pid,i,dump(a),s.replace('≤','<=').replace('≥','>='),v))
+            cur.executemany('INSERT INTO contraintes(probleme_id,numero,coefficients,signe,second_membre) VALUES(%s,%s,%s,%s,%s)',[(pid,i,dump(a),s.replace('≤','<=').replace('≥','>='),v) for i,(a,v,s) in enumerate(zip(A,b,signes),1)])
             p={'C':C,'A':A,'b':b,'signes':signes,'type_optimisation':sens,'methode':methode,'titre':titre}
             cur.execute('INSERT INTO resolutions(probleme_id,methode,statut,valeur_optimale,solution,donnees_probleme,nombre_iterations,solution_multiple,degenerescence,temps_execution) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)',(pid,r['methode'],r['statut'],r['z'],dump(r['x']),dump(p),r['pivots'],r['solutions_multiples'],r['degenerescence'],r['temps_execution']));rid=cur.lastrowid
             for i,e in enumerate(r['historique']):cur.execute('INSERT INTO iterations(resolution_id,numero,phase,tableau,variables_base,rapports,variable_entrante,variable_sortante,pivot) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)',(rid,i,e['phase'][:50],dump(e['tableau']),dump([e['noms'][j] for j in e['base']]),dump(e['rapports']),e['noms'][e['entrante']] if e['entrante'] is not None else None,e['noms'][e['base'][e['sortante']]] if e['sortante'] is not None else None,e['pivot']))
@@ -131,7 +131,7 @@ def settings():return jsonify(configuration())
 @requis(True)
 def settings_update():
     d=body(); a=d.get('max_iterations'); b=d.get('max_dimension'); flags=[d.get(k) for k in ('maintenance','journalisation','double_auth')]
-    if type(a)!=int or not 1<=a<=1000 or type(b)!=int or not 1<=b<=20 or not all(type(x)==bool for x in flags):return jsonify(message='Valeurs invalides.'),400
+    if type(a)!=int or not 1<=a<=1000 or type(b)!=int or not 1<=b<=50 or not all(type(x)==bool for x in flags):return jsonify(message='Valeurs invalides.'),400
     import os
     if flags[2] and not (os.getenv('BREVO_API_KEY') and os.getenv('BREVO_SENDER_EMAIL')):return jsonify(message='Configurez Brevo avant d’activer le code à la connexion.'),400
     ecrire('UPDATE plateforme SET max_iterations=%s,max_dimension=%s,maintenance=%s,journalisation=%s,double_auth=%s WHERE id=1',(a,b,*flags));journal('Modification paramètres',g.utilisateur['id']);return jsonify(message='Paramètres enregistrés.')

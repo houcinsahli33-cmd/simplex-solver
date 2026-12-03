@@ -1,5 +1,6 @@
 """Overlay persistent de ressources académiques; les originaux sont préservés."""
 import copy, json, re
+from flask import g, has_request_context, request
 from pathlib import Path
 import pymysql
 from database.connexion import get_connection
@@ -37,7 +38,14 @@ def resources(strict=False):
 
 def published(kind):
     result=[]
-    for r in resources():
+    # Cache limited to one public page request: no cross-user cache or stale publication across requests.
+    if has_request_context() and request.endpoint in ('pages.page','pages.index'):
+        if not hasattr(g,'_simplex_catalogue_snapshot'):
+            g._simplex_catalogue_snapshot=resources()
+        rows=g._simplex_catalogue_snapshot
+    else:
+        rows=resources()
+    for r in rows:
         if r['categorie']!=kind or r['statut']!='publie':continue
         d=copy.deepcopy(r['donnees']); d['cle']=r['cle']
         if kind=='td':d['numero']=r['ordre']; d['slug']=r['cle']
