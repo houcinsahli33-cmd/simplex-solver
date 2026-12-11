@@ -274,11 +274,17 @@ def rapport_pdf(p,r):
             if stat=='optimal':q.para('Le point '+point(r['x'])+' appartient au domaine. La droite objectif C · x = '+num(r['z'])+' passe par ce point. Pour une fonction linéaire non constante, les droites de niveau se déplacent parallèlement jusqu’à atteindre la meilleure valeur admissible ; la pente seule ne suffit pas à prouver l’optimalité.')
             elif stat=='irrealisable':q.para('Aucune zone commune n’est admissible : les demi-plans imposés sont incompatibles. Le diagnostic W > 0 du solveur confirme l’absence de solution ; le dessin seul ne constitue pas une preuve générale.')
             elif stat=='non_borne':q.para('La fenêtre ne montre qu’une partie de l’ensemble. La direction d’amélioration certifiée par le tableau et le rayon explique l’absence d’optimum fini.')
+        elif n==3 and v.get('domaine3d'):
+            q.heading('5.1  Domaine admissible en trois dimensions')
+            q.figure(v['domaine3d'],'Figure 1. Plans des contraintes et domaine admissible visible dans la fenêtre positive.')
+            q.para('La fenêtre affichée ne constitue pas une preuve de bornitude. Les couleurs identifient les plans des contraintes du modèle.')
+            for item in (v.get('geometrie3d') or {}).get('legend',[]):
+                q.ensure(22);q.rect(q.L,q.y-11,12,3,item['couleur']);q.para(item['label'].replace('<=','≤').replace('>=','≥'),9,indent=20)
         elif n!=2:q.para('Le modèle possède '+str(n)+' variable(s). La représentation du domaine en deux dimensions n’est pas fournie, afin de ne pas donner une projection trompeuse.')
         else:q.para('La figure du domaine admissible n’est pas disponible.')
         if v.get('evolution'):
             q.ensure(380);q.heading('5.2  Évolution de la fonction objectif')
-            q.figure(v['evolution'],('Figure 2.' if n==2 and v.get('domaine') else 'Figure 1.')+' Valeur C · x de chaque base enregistrée, dans l’ordre des tableaux (et non le seul nombre de pivots).')
+            q.figure(v['evolution'],('Figure 2.' if (n==2 and v.get('domaine')) or (n==3 and v.get('domaine3d')) else 'Figure 1.')+' Valeur C · x de chaque base enregistrée, dans l’ordre des tableaux (et non le seul nombre de pivots).')
             q.para('L’abscisse correspond à l’indice du tableau ; l’ordonnée représente la fonction objectif originale. Pendant la phase I ou Grand M, les points intermédiaires peuvent ne pas satisfaire le modèle initial et la courbe n’est pas nécessairement monotone. Dans la phase finale, les pivots améliorants font évoluer Z dans le sens demandé ; un pivot dégénéré peut laisser Z inchangé.')
             if hist:
                 values=[]

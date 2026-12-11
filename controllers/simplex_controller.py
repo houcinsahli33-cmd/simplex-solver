@@ -117,8 +117,17 @@ def calcul(d, avec_graphique=True, langue="fr"):
                     vues['domaine_compact']=vues['domaine']
                     vues['legende']=legende
                 vues['evolution']=vue(f.axes[-1])
+                if len(C)==3:
+                    from models.graphique3d import render as render_3d
+                    try:
+                        donnees3d,png3d=render_3d(A,b,signes,R,langue)
+                        vues['domaine3d']=png3d
+                        vues['geometrie3d']=donnees3d
+                    except (ValueError, OverflowError, ArithmeticError, np.linalg.LinAlgError):
+                        # Keep the solver result and Z chart if numerical visualization is unavailable.
+                        vues['erreur3d']=True
                 result['vues_graphiques']=vues
-                result['graphique_version']=7
+                result['graphique_version']=11
             finally:
                 if f is not None:plt.close(f)
     return result

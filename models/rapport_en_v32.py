@@ -420,6 +420,12 @@ def rapport_pdf(p, r):
                 q.para('No common region is feasible: the imposed half-planes are incompatible. The solver diagnosis W > 0 confirms infeasibility; the drawing alone is not a general proof.')
             elif stat == 'non_borne':
                 q.para('The window shows only part of the set. The improving direction certified by the tableau and ray explains the absence of a finite optimum.')
+        elif n == 3 and v.get('domaine3d'):
+            q.heading('5.1  Three-dimensional feasible region')
+            q.figure(v['domaine3d'], 'Figure 1. Constraint planes and feasible region within the displayed positive box.')
+            q.para('The display window does not certify boundedness. Colors identify the constraint planes.')
+            for item in (v.get('geometrie3d') or {}).get('legend', []):
+                q.ensure(22);q.rect(q.L,q.y-11,12,3,item['couleur']);q.para(item['label'].replace('<=','≤').replace('>=','≥'),9,indent=20)
         elif n != 2:
             q.para('The model has ' + str(n) + ' variable(s). A two-dimensional representation of the region is omitted to avoid a misleading projection.')
         else:
@@ -427,7 +433,7 @@ def rapport_pdf(p, r):
         if v.get('evolution'):
             q.ensure(380)
             q.heading('5.2  Evolution of the objective function')
-            q.figure(v['evolution'], ('Figure 2.' if n == 2 and v.get('domaine') else 'Figure 1.') + ' Value C · x at each recorded basis, in tableau order (not merely the pivot count).')
+            q.figure(v['evolution'], ('Figure 2.' if (n == 2 and v.get('domaine')) or (n == 3 and v.get('domaine3d')) else 'Figure 1.') + ' Value C · x at each recorded basis, in tableau order (not merely the pivot count).')
             q.para('The horizontal axis is the tableau index; the vertical axis is the original objective. During phase I or Big M, intermediate points may not satisfy the original model and the curve need not be monotonic. In the final phase, improving pivots change Z in the requested direction; a degenerate pivot may leave Z unchanged.')
             if hist:
                 values = []

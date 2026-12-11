@@ -49,7 +49,7 @@ function displayIterations(r){const tabs=$('#iteration-tabs'),root=$('#iteration
 function displayResults(r){const ok=r.statut==='optimal',summary=$('#solution-summary'),final=$('#final-table'),interp=$('#interpretation'),graph=$('#result-graph');const status=E('div',undefined,'v4-status'+(ok?'':' invalid'));const label={non_borne:'Problème non borné',irrealisable:'Problème irréalisable',methode_incompatible:'Méthode incompatible',erreur_numerique:'Erreur numérique',limite_iterations:'Limite des itérations atteinte'};status.append(E('strong',ok?'Solution optimale trouvée':label[r.statut]||r.statut));if(!ok)summary.closest('.v4-card').querySelector('.v4-card-head').lastChild.textContent=' État de la résolution';summary.append(status);v32Metrics(summary,r);if(ok){const grid=E('div',undefined,'v4-result-values');grid.append(E('div',(r.type_optimisation==='MIN'?'Z min':'Z max')+' = '+fmt(r.z)));r.x.forEach((v,i)=>grid.append(E('div',subName('x'+(i+1))+' = '+fmt(v))));summary.append(grid);interp.append(E('p',`La valeur optimale de la fonction objectif est ${fmt(r.z)}.`,'checkline'));r.x.forEach((v,i)=>interp.append(E('p',`Valeur de ${subName('x'+(i+1))} : ${fmt(v)}.`,'checkline')));interp.append(E('p','Les contraintes sont respectées et la solution est optimale.','checkline'));if(r.solutions_multiples===null)interp.append(E('p','Unicité de la solution : indéterminée.'));if(r.solutions_multiples)interp.append(E('p','Plusieurs solutions optimales existent.','checkline'));if(r.autre_solution)interp.append(E('p','Autre optimum : '+r.autre_solution.map(fmt).join(' ; ')));}else{interp.append(E('p',r.message||'Aucune solution optimale disponible.'));if(r.rayon)interp.append(E('p','Direction non bornée : '+r.rayon.map(fmt).join(' ; ')));}
  summary.append(E('p',`${methodNames[r.methode]} · ${r.pivots} pivot(s)${r.degenerescence?' · Dégénérescence rencontrée':''}`,'result-meta'));if(r.historique?.length)final.append(iterationTable(r.historique.at(-1),{ratios:false}));else final.append(E('p','Aucun tableau final disponible.'));renderPremiumGraph(graph,r,true);$('#export-pdf').onclick=safe(downloadPDF);if($('#save-result'))$('#save-result').onclick=safe(async()=>{const b=$('#save-result');b.disabled=true;try{msg((await api('/api/historique','POST',problem())).message);}finally{b.disabled=false;}});}
 // V5: graph presentation shared by the two public pages.
-function premiumLegend(items){
+function premiumLegend(items,r){
  const legend=E('section',undefined,'premium-legend');legend.append(E('h3','Légende'));
  for(const l of items||[]){
   const line=E('div',undefined,'premium-legend-line'),sw=svgNode('svg',{viewBox:'0 0 28 16',width:28,height:16,'aria-hidden':'true'}),c=/^#[0-9a-f]{6}$/i.test(l.couleur)?l.couleur:'#7428e8';
@@ -58,13 +58,96 @@ function premiumLegend(items){
   else if(l.type==='point')sw.append(svgNode('circle',{cx:14,cy:8,r:5,fill:c,stroke:'#fff','stroke-width':1.5}));
   else sw.append(svgNode('line',{x1:1,x2:27,y1:8,y2:8,stroke:c,'stroke-width':2.4,'stroke-linecap':'round','stroke-dasharray':l.type==='tirets'?'5 4':'none'}));
   line.append(sw,E('span',l.label.replace(/([xs])([0-9]+)/g,(_,a,b)=>a+subName(b)).replace(/<=/g,'≤').replace(/>=/g,'≥')));legend.append(line);
- }return legend;
+ }
+
+ return legend;
 }
+
+// V324: visual panels only, all values come from the current solved model.
+function v324Panels(legend,items,p,r){
+ const en=window.SimplexLanguage?.language==='en', tr=(fr,eng)=>en?eng:fr;
+ const rows=Array.from(legend.querySelectorAll('.premium-legend-line'));
+ const active=[],other=[],special=[];
+ const optimal=r?.statut==='optimal'&&Array.isArray(r.x);
+ rows.forEach((row,i)=>{
+  const match=String(items[i]?.label||'').match(/^C(\d+)\s*:/);
+  if(!match){special.push(row);return;}
+  const j=Number(match[1])-1,a=p.A[j],b=Number(p.b[j]);
+  const lhs=optimal&&Array.isArray(a)?a.reduce((acc,v,k)=>acc+Number(v)*Number(r.x[k]),0):NaN;
+  const binding=Number.isFinite(lhs)&&Number.isFinite(b)&&Math.abs(lhs-b)<=1e-7*Math.max(1,Math.abs(lhs),Math.abs(b));
+  (binding?active:other).push(row);
+ });
+ const copy=rows=>rows.map(row=>row.cloneNode(true));
+ const key=E('section',undefined,'v324-key');key.append(E('h3',tr('Légende','Legend')));
+ const keyList=E('div',undefined,'v324-key-list');keyList.tabIndex=0;
+ keyList.append(...copy(special),...copy(active),...copy(other));key.append(keyList);
+ const side=E('aside',undefined,'v324-side');
+ const summary=E('section',undefined,'v324-card');
+ summary.append(E('h3',tr('Résumé du problème','Problem summary')));
+ const obj=p.C.map((v,i)=>({v:Number(v),i})).filter(o=>o.v!==0).map((o,i)=>`${i?(o.v<0?' − ':' + '):(o.v<0?'−':'')}${Math.abs(o.v)===1?'':fmt(Math.abs(o.v))}${subName('x'+(o.i+1))}`).join('')||'0';
+ const dl=E('dl',undefined,'v324-summary');
+ const sense=(p.type_optimisation||r.type_optimisation)==='MIN'?'Min':'Max';
+ const stats=[[tr('Fonction objectif','Objective function'),sense+' Z = '+obj],[tr('Variables','Variables'),p.C.length],[tr('Contraintes','Constraints'),p.A.length],[tr('Contraintes actives','Binding constraints'),optimal?active.length:'—']];
+ for(const [name,value] of stats){dl.append(E('dt',name),E('dd',String(value)));}summary.append(dl);
+ const constraints=E('section',undefined,'v324-card v324-constraints');
+ const head=E('h3',tr('Contraintes','Constraints'));head.append(E('span',String(p.A.length),'v324-count'));constraints.append(head);
+ const group=(label,entries,open,cls)=>{
+  const d=E('details',undefined,'v324-group '+cls);d.open=open;
+  d.append(E('summary',label+' ('+entries.length+')'));
+  const list=E('div',undefined,'v324-list');list.tabIndex=0;list.append(...copy(entries));d.append(list);return d;
+ };
+ const aa=group(tr('Contraintes actives','Binding constraints'),active,true,'v324-active');
+ const oo=group(tr('Autres contraintes','Other constraints'),other,false,'');
+ if(optimal)constraints.append(aa);constraints.append(oo);
+ const toggle=E('button',tr('Voir les '+p.A.length+' contraintes','View all '+p.A.length+' constraints'),'v324-toggle');toggle.type='button';toggle.setAttribute('aria-expanded','false');
+ toggle.addEventListener('click',()=>{const open=!oo.open;oo.open=open;if(optimal)aa.open=true;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?tr('Réduire les contraintes','Collapse constraints'):tr('Voir les '+p.A.length+' contraintes','View all '+p.A.length+' constraints');});
+ oo.addEventListener('toggle',()=>{toggle.setAttribute('aria-expanded',String(oo.open));toggle.textContent=oo.open?tr('Réduire les contraintes','Collapse constraints'):tr('Voir les '+p.A.length+' contraintes','View all '+p.A.length+' constraints');});
+ constraints.append(toggle);side.append(summary,constraints);
+ return {key,side};
+}
+
+// V325: interactive orthographic view of the server-computed clipped polyhedron.
+function v325View(plot,g){
+ const en=window.SimplexLanguage?.language==='en', tr=(a,b)=>en?b:a;
+ const wrap=E('div',undefined,'v325-view');const controls=E('div',undefined,'v325-tools');
+ const svg=svgNode('svg',{viewBox:'0 0 640 530',role:'img','aria-label':tr('Domaine admissible en trois dimensions','Three-dimensional feasible region')});
+ svg.classList.add('v325-svg');svg.setAttribute('tabindex','0');
+ let az=-.92,el=.48,zoom=1,drag=null;
+ const reset=()=>{az=-.92;el=.48;zoom=1;draw();};
+ const ctl=(glyph,label,fn)=>{const b=button(glyph,fn,'v325-tool');b.type='button';b.title=label;b.setAttribute('aria-label',label);controls.append(b);return b;};
+ ctl('⟳',tr('Réinitialiser la vue','Reset view'),reset);
+ ctl('⊕',tr('Zoom avant','Zoom in'),()=>{zoom=Math.min(2.5,zoom*1.15);draw();});
+ ctl('⊖',tr('Zoom arrière','Zoom out'),()=>{zoom=Math.max(.55,zoom/1.15);draw();});
+ ctl('⛶',tr('Plein écran','Fullscreen'),()=>{if(document.fullscreenElement===wrap)document.exitFullscreen?.();else if(wrap.requestFullscreen)wrap.requestFullscreen().catch(()=>{});else wrap.classList.toggle('v325-expanded');});
+ wrap.append(controls,svg);plot.prepend(wrap);
+ const project=p=>{const [x,y,z]=p.map(v=>v-.5),a=x*Math.cos(az)-y*Math.sin(az),b=x*Math.sin(az)+y*Math.cos(az);return [320+a*285*zoom,265-(z*Math.cos(el)-b*Math.sin(el))*285*zoom,b*Math.cos(el)+z*Math.sin(el)];};
+ const add=(name,attrs,text)=>{const el=svgNode(name,attrs);if(text!==undefined)el.textContent=text;svg.append(el);return el;};
+ const line=(a,b,color='#d9cfee',width=1,dash)=>{const p=project(a),q=project(b);add('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:color,'stroke-width':width,...(dash?{'stroke-dasharray':dash}:{})});};
+ const dot=(p,color,r=3)=>{const q=project(p);add('circle',{cx:q[0],cy:q[1],r,fill:color,stroke:'#fff','stroke-width':1.3});};
+ const label=(p,text,dx=0,dy=0)=>{const q=project(p);add('text',{x:q[0]+dx,y:q[1]+dy,fill:'#171438','font-size':13,'text-anchor':'middle'},text);};
+ function draw(){
+  svg.replaceChildren();
+  for(let i=0;i<=5;i++){const t=i/5;line([t,0,0],[t,1,0]);line([0,t,0],[1,t,0]);line([0,0,t],[0,1,t]);line([0,t,0],[0,t,1]);line([0,0,t],[1,0,t]);line([t,0,0],[t,0,1]);}
+  const faces=[...g.planes.map(p=>({points:p.points,color:p.color,alpha:.18})),...g.faces.map(p=>({points:p,color:'#7922e6',alpha:.37}))];
+  faces.sort((a,b)=>depth(a)-depth(b));
+  function depth(f){return f.points.reduce((s,p)=>s+project(p)[2],0)/Math.max(1,f.points.length);}
+  for(const f of faces){if(f.points.length>=3)add('polygon',{points:f.points.map(p=>project(p).slice(0,2).join(',')).join(' '),fill:f.color,'fill-opacity':f.alpha,stroke:f.color,'stroke-width':1.25,'stroke-opacity':.75});else if(f.points.length===2)line(...f.points,f.color,2.5);else if(f.points.length===1)dot(f.points[0],f.color);}
+  for(let k=0;k<3;k++){const end=[0,0,0];end[k]=1;line([0,0,0],end,'#151039',2);label(end,['x₁','x₂','x₃'][k],k===2?-15:16,k===2?-8:16);for(let j=1;j<=5;j++){const p=[0,0,0];p[k]=j/5;label(p,fmt(g.scale[k]*j/5),k===2?-20:0,k===2?3:16);}}
+  label([0,0,0],'0',-10,15);for(const p of g.vertices)dot(p,'#7922e6',2.8);
+  if(g.optimum){dot(g.optimum,'#7922e6',6);const q=project(g.optimum);const x=Math.max(8,Math.min(410,q[0]+22)),y=Math.max(8,Math.min(440,q[1]-78));add('line',{x1:q[0],y1:q[1],x2:x,y2:y+60,stroke:'#7922e6','stroke-width':2});add('rect',{x,y,width:220,height:70,rx:10,fill:'#f5ebff',stroke:'#7922e6','stroke-width':1.5});[tr('Solution optimale','Optimal solution'),'('+g.optimum.map((v,i)=>fmt(v*g.scale[i])).join(' ; ')+')','Z = '+fmt(g.z)].forEach((t,i)=>add('text',{x:x+110,y:y+19+i*20,'text-anchor':'middle',fill:'#5913cf','font-size':14,'font-weight':700},t));}
+ }
+ svg.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];svg.setPointerCapture(e.pointerId);});
+ svg.addEventListener('pointermove',e=>{if(!drag)return;az+=(e.clientX-drag[0])*.008;el=Math.max(-1.35,Math.min(1.35,el+(e.clientY-drag[1])*.008));drag=[e.clientX,e.clientY];draw();});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(event,()=>{drag=null;});
+ svg.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();az+=e.key==='ArrowRight'?.12:e.key==='ArrowLeft'?-.12:0;el=Math.max(-1.35,Math.min(1.35,el+(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)));draw();});
+ draw();return wrap;
+}
+
 function renderPremiumGraph(root,r,compact,options={}){
- const v=r.vues_graphiques||{};root.replaceChildren();
+ const v=r.vues_graphiques||{};root.replaceChildren();root.classList.toggle('v325-has3d',!!v.domaine3d);
  if(!r.graphique){root.append(E('p','Graphique non disponible.'));return;}
  const tabs=E('div',undefined,'premium-tabs'),panel=E('div',undefined,'premium-panel');
- const modes=v.domaine?[['domaine','Domaine admissible'],['evolution','Évolution de Z']]:[['evolution','Évolution de Z']];
+ const modes=v.domaine3d&&v.geometrie3d?[['domaine3d',window.SimplexLanguage?.language==='en'?'Feasible region (3D)':'Domaine admissible (3D)'],['evolution','Évolution de Z']]:v.domaine?[['domaine','Domaine admissible'],['evolution','Évolution de Z']]:[['evolution','Évolution de Z']];
  let selected=modes.some(([mode])=>mode===options.initialMode)?options.initialMode:modes[0][0];
  const toolbar=E('div',undefined,'premium-tools');toolbar.append(tabs);root.append(toolbar,panel);
  const explanation=E('p',undefined,'premium-domain-note');explanation.setAttribute('role','status');root.append(explanation);
@@ -73,7 +156,24 @@ function renderPremiumGraph(root,r,compact,options={}){
   [...tabs.children].forEach(b=>{const active=b.dataset.mode===mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
   const im=E('img',undefined,'premium-plot');im.src=v[mode]||r.graphique;im.alt=mode==='domaine'?'Domaine admissible et solution du problème':'Évolution de la fonction objectif';
   const plot=E('div',undefined,'premium-plot-frame');plot.append(im);panel.replaceChildren();panel.classList.toggle('has-legend',mode==='domaine'&&!!v.domaine);panel.append(plot);
-  if(mode==='domaine'&&v.domaine)panel.append(premiumLegend(v.legende));
+  panel.classList.remove('v324-layout','v325-3d');
+  if(mode==='domaine3d'&&v.geometrie3d){
+   panel.classList.add('v324-layout','v325-3d');
+   const g=v.geometrie3d, p=problem(), en=window.SimplexLanguage?.language==='en';
+   const items=[...g.legend];
+   if(g.vertices.length)items.unshift({label:en?'Visible feasible region':'Domaine admissible visible',couleur:'#7922e6',type:g.rank===1?'segment':g.rank===0?'point':'zone'});
+   if(g.optimum)items.push({label:(en?'Optimal solution':'Solution optimale')+' ('+g.optimum.map((x,i)=>fmt(x*g.scale[i])).join(' ; ')+')',couleur:'#7922e6',type:'point'});
+   im.remove();v325View(plot,g);
+   if(p?.C&&p?.A){const parts=v324Panels(premiumLegend(items,r),items,p,r);plot.append(parts.key);panel.append(parts.side);}
+  }
+  if(mode==='domaine'&&v.domaine){
+   const legend=premiumLegend(v.legende,r), p=problem();
+   if((p?.A?.length||0)>10){
+    panel.classList.add('v324-layout');
+    const parts=v324Panels(legend,v.legende||[],p,r);
+    plot.append(parts.key); panel.append(parts.side);
+   }else panel.append(legend);
+  }
   const items=v.legende||[];
   let note='';
   if(mode==='domaine'){
@@ -83,6 +183,9 @@ function renderPremiumGraph(root,r,compact,options={}){
    else if(items.some(l=>l.type==='zone'))note='La zone violette représente les points admissibles dans la fenêtre affichée.';
    else note='Aucun domaine admissible visible dans cette fenêtre.';
   }
+  if(mode==='domaine3d')note=window.SimplexLanguage?.language==='en'?'Exact constraints within the displayed positive box. Drag to rotate. The window does not certify boundedness.':'Contraintes exactes dans la fenêtre positive affichée. Glissez pour tourner. La fenêtre ne prouve pas que le domaine est borné.';
+  if(v.domaine3d)dl.href=mode==='domaine3d'?v.domaine3d:r.graphique;
+  if(v.erreur3d)note=window.SimplexLanguage?.language==='en'?'3D display unavailable for this numerical range.':'Affichage 3D indisponible pour cette plage numérique.';
   explanation.textContent=note;explanation.hidden=!note;
  }
  for(const [mode,label] of modes){const b=button(label,()=>draw(mode),'premium-tab');b.dataset.mode=mode;tabs.append(b);}
@@ -112,7 +215,7 @@ async function downloadPDF(){
  }finally{b.disabled=false;}
 }
 async function initPublic(){document.querySelectorAll('[data-new]').forEach(a=>a.addEventListener('click',clearProblem));document.querySelectorAll('[data-info]').forEach(b=>b.onclick=()=>showInfo(b.dataset.info));document.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>{const input=document.getElementById(btn.dataset.target);input.value=String(Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value||input.min)+Number(btn.dataset.step))));input.dispatchEvent(new Event('change',{bubbles:true}));});if($('#logout'))$('#logout').onclick=safe(async()=>{await api('/api/auth/deconnexion','POST',{});sessionStorage.clear();location.href='/';});if(connected&&['nouveau','standard','resolution','resultats'].includes(page)){try{const prefs=(await api('/api/profil')).parametres;if(prefs)precision=prefs.precision_decimale;}catch{}}
- if(page==='nouveau')setupConfiguration();if(page==='modelisation')setupPublicModel();if(page==='standard'){const p=problem();if(!p?.C)throw Error('Créez d’abord un problème et saisissez ses coefficients.');displayStandard(await api('/api/simplex/standard-v32','POST',p));}if(page==='resolution')displayIterations(await result());if(['resultats','graphique'].includes(page)){let r=await result();if((!r.graphique||r.graphique_version!==7||(r.graphique_langue||'fr')!==(window.SimplexLanguage?.language||'fr'))&&problem()?.C)r=await run(problem());if(page==='resultats')displayResults(r);else renderPremiumGraph($('#graph-content'),r,false);}}
+ if(page==='nouveau')setupConfiguration();if(page==='modelisation')setupPublicModel();if(page==='standard'){const p=problem();if(!p?.C)throw Error('Créez d’abord un problème et saisissez ses coefficients.');displayStandard(await api('/api/simplex/standard-v32','POST',p));}if(page==='resolution')displayIterations(await result());if(['resultats','graphique'].includes(page)){let r=await result();if((!r.graphique||r.graphique_version!==11||(r.graphique_langue||'fr')!==(window.SimplexLanguage?.language||'fr'))&&problem()?.C)r=await run(problem());if(page==='resultats')displayResults(r);else renderPremiumGraph($('#graph-content'),r,false);}}
 safe(initPublic)();
 
 // V32: refresh only the graph on a language change; keep the exercise and current page.

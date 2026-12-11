@@ -13,7 +13,7 @@ class TestGraphV5(unittest.TestCase):
     def post(self,url,p=None):return self.c.post(url,json=self.p if p is None else p,headers=self.headers)
     def test_graph_theme_and_result(self):
         r=self.post('/api/simplex/resoudre').json
-        self.assertEqual(r['graphique_version'],7);self.assertEqual(r['x'],[0,1.5]);self.assertEqual(r['z'],9)
+        self.assertEqual(r['graphique_version'],11);self.assertEqual(r['x'],[0,1.5]);self.assertEqual(r['z'],9)
         v=r['vues_graphiques'];self.assertEqual(v['legende'][0]['couleur'],'#7528ed')
         self.assertEqual(v['legende'][1]['couleur'],'#f28b22')
         for key in ['domaine','evolution']:
