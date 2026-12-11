@@ -76,7 +76,7 @@ class Rapport:
         return lines
     def flush(self):
         if self.f is not None:self.pdf.savefig(self.f);self.f.clear();self.f=None
-    def new(self,section):
+    def _v329_original_new(self,section):
         self.flush();self.section=section;self.page+=1
         self.f=Figure(figsize=(self.W/72,self.H/72),facecolor='white')
         self.rect(0,self.H-7,self.W,7,PURPLE)
@@ -101,14 +101,14 @@ class Rapport:
             self.ensure(size+5);self.txt(self.L+indent,self.y,line,size,color,bold);self.y-=size+4.5
         self.y-=5
     def heading(self,text):
-        self.ensure(55);self.y-=4;self.para(text,12.2,PURPLE,True)
+        self.ensure(43 if getattr(self, "adaptive_pdf", False) else 55);self.y-=4;self.para(text,12.2,PURPLE,True)
     def callout(self,title,text,color=PURPLE):
         lines=self.wrap(text,10.5,self.R-self.L-24);h=35+len(lines)*15
         self.ensure(h+8);self.rect(self.L,self.y-h,self.R-self.L,h,PALE);self.rect(self.L,self.y-h,3,h,color)
         self.txt(self.L+12,self.y-9,title,11.5,color,True)
         for i,l in enumerate(lines):self.txt(self.L+12,self.y-28-i*15,l,10.5)
         self.y-=h+12
-    def table(self,headers,rows,highlight=None,objective_from=None):
+    def _v329_original_table(self,headers,rows,highlight=None,objective_from=None):
         # Small column panels and row blocks keep numeric cells readable.
         n=len(headers);w=(self.R-self.L)/n;fs=9 if n<=7 else 8.1
         rowh=23
@@ -128,13 +128,76 @@ class Rapport:
         w=self.R-self.L;h=min(310,w*img.shape[0]/img.shape[1]);self.ensure(h+48)
         ax=self.f.add_axes([self.L/self.W,(self.y-h)/self.H,w/self.W,h/self.H]);ax.imshow(img);ax.axis('off');self.y-=h+8;self.para(caption,9,MUTED)
 
+
+    # V329_ADAPTIVE_PDF
+    def new(self, section):
+        self.flush()
+        landscape = getattr(self, 'adaptive_pdf', False) and section.startswith('03')
+        self.W, self.H = (841.89, 595.28) if landscape else (595.28, 841.89)
+        self.L, self.R = 43, self.W - 43.28
+        self._v329_original_new(section)
+
+    def table(self, headers, rows, highlight=None, objective_from=None):
+        if not getattr(self, 'adaptive_pdf', False):
+            return self._v329_original_table(headers, rows, highlight, objective_from)
+        if not rows:
+            return
+        n = len(headers)
+        w = (self.R - self.L) / n
+        fs = 8.8 if n <= 8 else 7.5
+        rowh = 13.5
+        start = 0
+        while start < len(rows):
+            capacity = int((self.y - self.B - 8) / rowh) - 1
+            if capacity < min(3, len(rows)-start):
+                self.new(self.section)
+                capacity = int((self.y - self.B - 8) / rowh) - 1
+            block = rows[start:start + capacity]
+            for i, row in enumerate([headers] + block):
+                for j, v in enumerate(row):
+                    k = start + i - 1
+                    fc = PURPLE if i == 0 else '#e7d7fa' if highlight == (k,j) else '#eee7f8' if objective_from is not None and k >= objective_from else 'white' if k % 2 else PALE
+                    self.rect(self.L+j*w, self.y-(i+1)*rowh, w, rowh, fc, GRID)
+                    t = str(v)
+                    sz = fs
+                    while sz > 4 and self.width(t,sz,i==0) > w-5:
+                        sz -= .25
+                    self.txt(self.L+(j+.5)*w, self.y-i*rowh-2, t, sz, 'white' if i==0 else NAVY, i==0 or highlight==(k,j), ha='center')
+            self.y -= (len(block)+1)*rowh + 8
+            start += len(block)
+
+    def v329_legend(self, items, translate=lambda x:x):
+        if not getattr(self, 'adaptive_pdf', False):
+            for item in items:
+                self.ensure(22)
+                self.rect(self.L,self.y-11,12,3,item['couleur'])
+                self.para(translate(item['label']).replace('<=','≤').replace('>=','≥'),9,indent=20)
+            return
+        w = (self.R-self.L-12)/2
+        for start in range(0,len(items),2):
+            labels = [self.wrap(translate(i['label']).replace('<=','≤').replace('>=','≥'),8.8,w-22) for i in items[start:start+2]]
+            h = max(len(lines) for lines in labels)*12+5
+            self.ensure(h)
+            for j,(item,lines) in enumerate(zip(items[start:start+2],labels)):
+                x=self.L+j*(w+12)
+                self.rect(x,self.y-8,12,3,item['couleur'])
+                for k,line in enumerate(lines):
+                    self.txt(x+18,self.y-k*12,line,8.8)
+            self.y -= h
+        self.y -= 6
+
+
 def rapport_pdf(p,r):
     """Génère un rapport PDF à partir des résultats serveur, jamais de valeurs fictives."""
     C,A,b,signes=p['C'],p['A'],p['b'],p['signes'];n=len(C);m=len(b);names=[f'x{i+1}' for i in range(n)]
     sens=r['type_optimisation'];stat=r['statut'];method=r['methode'];hist=r.get('historique',[]);std=r['standard']
     buf=io.BytesIO()
     with rc_context({'pdf.fonttype':42}), PdfPages(buf,metadata={'Title':'Simplex Solver - Compte rendu académique','Author':'Simplex Solver','Subject':'Programmation linéaire - méthode du simplexe'}) as pdf:
-        q=Rapport(pdf);q.new('01  Modélisation du problème')
+        q=Rapport(pdf)
+        q.adaptive_pdf = m > 10 or n > 8
+        columns = 16 if q.adaptive_pdf else 6
+        row_budget = 27 if q.adaptive_pdf else 16
+        q.new('01  Modélisation du problème')
         q.para('Objet du compte rendu : déterminer une solution du programme linéaire, justifier les étapes de résolution et interpréter le résultat obtenu.',11)
         q.callout('Synthèse',f'{STATUTS.get(stat,stat)}. {METHODES.get(method,method)} ; {n} variable(s), {m} contrainte(s), {r["pivots"]} pivot(s).'+(f' Valeur optimale Z = {num(r["z"])}.' if stat=='optimal' else ''),GREEN if stat=='optimal' else RED)
         q.heading('1.1  Variables de décision et fonction objectif')
@@ -165,7 +228,7 @@ def rapport_pdf(p,r):
         q.para('Convention du tableau : la ligne objectif contient les coûts réduits sous la forme Zj − Cj pour l’objectif maximisé. Un coefficient négatif permet une amélioration. Le moteur applique la règle de Dantzig : coût réduit le plus négatif. Pour MIN, F = −Z : cela correspond au plus positif dans la convention MIN directe. Grand M compare le coefficient de M puis la constante. En cas de base répétée, Bland prend le relais ; les égalités des rapports sont départagées par le plus petit indice de base.')
         q.para('Le rapport θ = b / a est calculé seulement si le coefficient a de la colonne entrante est strictement positif. Le plus petit rapport admissible fixe la ligne sortante. On divise cette ligne par le pivot p, puis on élimine les autres coefficients de la colonne : Li ← Li − aᵢ Lj. Les lignes objectif sont également mises à jour.')
         # Bound the work of a public export. For ordinary examples all tables are detailed.
-        blocks=[max(1,math.ceil(len(s['noms'])/6))*max(1,math.ceil(len(s['tableau'])/16)) for s in hist]
+        blocks=[max(1,math.ceil(len(s['noms']) / columns))*max(1,math.ceil(len(s['tableau']) / row_budget)) for s in hist]
         indices=list(range(len(hist)))
         if sum(blocks)>70 or len(hist)>50:
             indices=[];used=0
@@ -173,22 +236,23 @@ def rapport_pdf(p,r):
                 if used+blocks[i]+blocks[-1]>70 or len(indices)>=35:break
                 indices.append(i);used+=blocks[i]
             if hist:indices.append(len(hist)-1)
-            q.callout('Rapport abrégé pour un grand problème',f'{len(indices)} tableaux détaillés sur {len(hist)} enregistrés, dont le dernier. Les autres restent consultables dans l’application. Cette limite concerne uniquement l’export.')
+            q.callout('Rapport abrégé pour un grand problème',f'{len(indices)} tableau(x) détaillé(s) sur {len(hist)} enregistrés, dont le dernier. Les autres restent consultables dans l’application. Cette limite concerne uniquement l’export.')
         if not hist:q.para('Aucun tableau enregistré. La méthode ne permet pas de conclure sur ce modèle dans cette configuration.')
         for idx in indices:
             s=hist[idx];T=s['tableau'];base=s['base'];ns=s['noms'];obj=s.get('objectifs',[]);j=s.get('entrante');i=s.get('sortante');pivot=s.get('pivot');rat=s.get('rapports')
-            q.ensure(95+23*(min(len(T),16)+1));q.heading(f'Tableau {idx}  |  {s["phase"]}')
+            q.ensure(65 if q.adaptive_pdf else 95 + 23 * (min(len(T), 16) + 1));q.heading(f'Tableau {idx}  |  {s["phase"]}')
             x=[0.0]*n
             for k,col in enumerate(base):
                 if ns[col] in names:x[names.index(ns[col])]=T[k][-1]
             q.para('Base : '+', '.join(nom(ns[col]) for col in base)+'. Objectif original évalué sur les variables de décision : C · x = '+num(produit(C,x))+'.'+(' En phase auxiliaire, ce point peut ne pas être admissible.' if s['phase'] in ('Phase I','Grand M','Nettoyage') else ''),9.8)
-            for start in range(0,len(ns),6):
-                cols=list(range(start,min(start+6,len(ns))));rows=[]
+            for start in range(0, len(ns), columns):
+                cols=list(range(start,min(start + columns, len(ns))));rows=[]
                 for k,row in enumerate(T):
                     label=nom(ns[base[k]]) if k<len(base) else (obj[k-len(base)] if k-len(base)<len(obj) else 'Objectif')
                     label={'Z transforme':'F','Coefficient de M':'M (coef.)','Constante':'Const.'}.get(label,label)
                     rows.append([label]+[num(row[c]) for c in cols]+[num(row[-1])])
-                if len(ns)>6:q.para(f'Colonnes {start+1} à {cols[-1]+1} ; second membre répété.',9,MUTED)
+                if q.adaptive_pdf: q.ensure(75)
+                if len(ns) > columns:q.para(f'Colonnes {start+1} à {cols[-1]+1} ; second membre répété.',9,MUTED)
                 q.table(['Base']+[nom(ns[c]) for c in cols]+['b'],rows,highlight=(i,1+cols.index(j)) if i is not None and j in cols else None,objective_from=len(base))
             if j is not None:
                 if s['phase']=='Nettoyage':q.para(f'{nom(ns[j])} entre pour éliminer une artificielle nulle ; il ne s’agit pas d’un pivot d’amélioration ordinaire.')
@@ -261,8 +325,7 @@ def rapport_pdf(p,r):
             q.heading('5.1  Domaine admissible et droite objectif')
             q.figure(v['domaine'],'Figure 1. Frontières des contraintes et région admissible visible dans le plan (x₁, x₂).')
             # Legend uses exact server labels and colors, including coincident constraints.
-            for item in v.get('legende',[]):
-                q.ensure(22);q.rect(q.L,q.y-11,12,3,item['couleur']);q.para(item['label'].replace('<=','≤').replace('>=','≥'),9,indent=20)
+            q.v329_legend(v.get('legende',[]))
             q.heading('Lecture des frontières')
             for i,(a,sg,vv) in enumerate(zip(A,signes,b)):
                 parts=[]
@@ -278,8 +341,7 @@ def rapport_pdf(p,r):
             q.heading('5.1  Domaine admissible en trois dimensions')
             q.figure(v['domaine3d'],'Figure 1. Plans des contraintes et domaine admissible visible dans la fenêtre positive.')
             q.para('La fenêtre affichée ne constitue pas une preuve de bornitude. Les couleurs identifient les plans des contraintes du modèle.')
-            for item in (v.get('geometrie3d') or {}).get('legend',[]):
-                q.ensure(22);q.rect(q.L,q.y-11,12,3,item['couleur']);q.para(item['label'].replace('<=','≤').replace('>=','≥'),9,indent=20)
+            q.v329_legend((v.get('geometrie3d') or {}).get('legend',[]))
         elif n!=2:q.para('Le modèle possède '+str(n)+' variable(s). La représentation du domaine en deux dimensions n’est pas fournie, afin de ne pas donner une projection trompeuse.')
         else:q.para('La figure du domaine admissible n’est pas disponible.')
         if v.get('evolution'):

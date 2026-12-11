@@ -37,7 +37,24 @@ def geometry(A,b,signes,R):
     scale=np.maximum(1.,ratios.max(axis=0,initial=0.))
     for point in (getattr(R,'x',None),getattr(R,'point_admissible',None),getattr(R,'autre_solution',None)):
         if point is not None:scale=np.maximum(scale,np.asarray(point,dtype=float))
-    scale=scale*1.15
+    original=scale*1.15
+    candidate=original.copy()
+    for row, rhs, sign in zip(A,b,signs):
+        idx=np.flatnonzero(row)
+        if len(idx)!=1:continue
+        j=int(idx[0]); a=row[j]
+        if sign=='=' or (sign=='<=' and a>0) or (sign=='>=' and a<0):
+            upper=rhs/a
+            if np.isfinite(upper) and upper>=0:
+                candidate[j]=min(candidate[j],max(1.,upper*1.15))
+    # Keep known feasible/optimal points and every previously intersecting plane.
+    for point in (getattr(R,'x',None),getattr(R,'point_admissible',None),getattr(R,'autre_solution',None)):
+        if point is not None:candidate=np.maximum(candidate,np.asarray(point,dtype=float)*1.05)
+    def intersects(box):
+        lo=np.minimum(A*box,0.).sum(axis=1);hi=np.maximum(A*box,0.).sum(axis=1)
+        tol=1e-8*np.maximum(1.,np.abs(b))
+        return (b>=lo-tol)&(b<=hi+tol)
+    scale=candidate if np.all(~intersects(original)|intersects(candidate)) else original
     if not np.isfinite(scale).all():raise ValueError('3D window overflow')
     with np.errstate(over='ignore',invalid='ignore'):
         N=A*scale

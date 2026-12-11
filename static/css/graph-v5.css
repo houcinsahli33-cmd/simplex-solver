@@ -179,3 +179,36 @@
 }
 
 }
+
+/* V327_GRAPH_CONTROLS */
+.public-v4 :is(#result-graph,#graph-content) .v327-view{position:relative;min-width:0;padding-top:2.8rem;background:#faf8ff}
+.public-v4 :is(#result-graph,#graph-content) .v327-viewport{overflow:auto;max-height:55vh;min-width:0}
+.public-v4 #result-graph .v327-compact .v327-viewport{max-height:22rem}
+.public-v4 :is(#result-graph,#graph-content) .v327-view .premium-plot.v327-zoomed{max-height:none !important;max-width:none !important}
+.public-v4 :is(#result-graph,#graph-content) .v327-evolution .premium-plot-frame{grid-template-columns:minmax(0,1fr)}
+.public-v4 :is(#result-graph,#graph-content) .v325-tool{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:6px;padding:.15rem}
+.public-v4 :is(#result-graph,#graph-content) .v325-tool:hover{background:#e8dafa;color:#7428e8}
+.public-v4 :is(#result-graph,#graph-content) .v325-tool:focus-visible{outline:2px solid #7428e8}
+.public-v4 :is(#result-graph,#graph-content) .v327-compact.has-legend{grid-template-columns:minmax(0,1fr) minmax(120px,30%) !important;align-items:start}
+.public-v4 :is(#result-graph,#graph-content) .v327-compact:not(.has-legend){grid-template-columns:minmax(0,1fr) !important}
+.public-v4 :is(#result-graph,#graph-content) .v327-compact .premium-legend{display:block;max-height:22rem;overflow:auto}
+.public-v4 :is(#result-graph,#graph-content) :is(.v327-view,.v325-view):is(:fullscreen,.v327-full){background:#faf8ff;width:100%;height:100%;padding:3rem 1rem 1rem;box-sizing:border-box;overflow:auto}
+.public-v4 :is(#result-graph,#graph-content) .v327-full{position:fixed;inset:0;z-index:2147483647}
+.public-v4 :is(#result-graph,#graph-content) .v327-view:is(:fullscreen,.v327-full) .v327-viewport{max-height:calc(100vh - 5rem)}
+.public-v4 :is(#result-graph,#graph-content) .v327-view:is(:fullscreen,.v327-full) .premium-plot{max-height:calc(100vh - 5rem) !important}
+.public-v4 :is(#result-graph,#graph-content) .v325-view:is(:fullscreen,.v327-full) .v325-svg{max-height:calc(100vh - 5rem) !important}
+@media(max-width:700px){.public-v4 :is(#result-graph,#graph-content) .v327-compact.has-legend{grid-template-columns:minmax(0,1fr) !important}.public-v4 :is(#result-graph,#graph-content) .v327-compact .premium-legend{max-height:10rem}}
+
+/* V328_CADRAGE */
+@media screen {
+.public-v4 :is(#result-graph,#graph-content) .v327-view {--v328-height: min(49dvh, 470px);min-width:0;}
+.public-v4 :is(#result-graph,#graph-content) .v327-compact .v327-view {--v328-height:min(34dvh, 300px);}
+.public-v4 :is(#result-graph,#graph-content) .v327-view .v327-viewport {height:var(--v328-height);max-height:none;overflow:hidden;display:grid;place-items:center;}
+.public-v4 :is(#result-graph,#graph-content) .v327-view .premium-plot:not(.v327-zoomed) {width:100%;height:100%;max-height:var(--v328-height)!important;max-width:100%;object-fit:contain;margin:0 auto;}
+.public-v4 :is(#result-graph,#graph-content) .v327-view .v327-viewport.v328-scrolling {overflow:auto;display:block;}
+.public-v4 :is(#result-graph,#graph-content) .v327-view .premium-plot.v327-zoomed {height:auto;max-height:none!important;max-width:none!important;}
+.public-v4 :is(#result-graph,#graph-content) .v327-view:is(:fullscreen,.v327-full) {--v328-height:calc(100dvh - 5rem);}
+.public-v4 :is(#result-graph,#graph-content) .v327-view:is(:fullscreen,.v327-full) .v327-viewport {max-height:none;}
+.public-v4 :is(#result-graph,#graph-content) .v325-view:not(:fullscreen):not(.v327-full) .v325-svg {max-height:min(53dvh,500px);width:100%;height:auto;}
+.public-v4 :is(#result-graph,#graph-content) .v327-compact .v325-view:not(:fullscreen):not(.v327-full) .v325-svg {max-height:min(38dvh,340px);}
+}

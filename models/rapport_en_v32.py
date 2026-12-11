@@ -103,7 +103,7 @@ class Rapport:
             self.f.clear()
             self.f = None
 
-    def new(self, section):
+    def _v329_original_new(self, section):
         self.flush()
         self.section = section
         self.page += 1
@@ -139,7 +139,7 @@ class Rapport:
         self.y -= 5
 
     def heading(self, text):
-        self.ensure(55)
+        self.ensure(43 if getattr(self, "adaptive_pdf", False) else 55)
         self.y -= 4
         self.para(text, 12.2, PURPLE, True)
 
@@ -154,7 +154,7 @@ class Rapport:
             self.txt(self.L + 12, self.y - 28 - i * 15, l, 10.5)
         self.y -= h + 12
 
-    def table(self, headers, rows, highlight=None, objective_from=None):
+    def _v329_original_table(self, headers, rows, highlight=None, objective_from=None):
         n = len(headers)
         w = (self.R - self.L) / n
         fs = 9 if n <= 7 else 8.1
@@ -185,6 +185,65 @@ class Rapport:
         ax.axis('off')
         self.y -= h + 8
         self.para(caption, 9, MUTED)
+
+
+    # V329_ADAPTIVE_PDF
+    def new(self, section):
+        self.flush()
+        landscape = getattr(self, 'adaptive_pdf', False) and section.startswith('03')
+        self.W, self.H = (841.89, 595.28) if landscape else (595.28, 841.89)
+        self.L, self.R = 43, self.W - 43.28
+        self._v329_original_new(section)
+
+    def table(self, headers, rows, highlight=None, objective_from=None):
+        if not getattr(self, 'adaptive_pdf', False):
+            return self._v329_original_table(headers, rows, highlight, objective_from)
+        if not rows:
+            return
+        n = len(headers)
+        w = (self.R - self.L) / n
+        fs = 8.8 if n <= 8 else 7.5
+        rowh = 13.5
+        start = 0
+        while start < len(rows):
+            capacity = int((self.y - self.B - 8) / rowh) - 1
+            if capacity < min(3, len(rows)-start):
+                self.new(self.section)
+                capacity = int((self.y - self.B - 8) / rowh) - 1
+            block = rows[start:start + capacity]
+            for i, row in enumerate([headers] + block):
+                for j, v in enumerate(row):
+                    k = start + i - 1
+                    fc = PURPLE if i == 0 else '#e7d7fa' if highlight == (k,j) else '#eee7f8' if objective_from is not None and k >= objective_from else 'white' if k % 2 else PALE
+                    self.rect(self.L+j*w, self.y-(i+1)*rowh, w, rowh, fc, GRID)
+                    t = str(v)
+                    sz = fs
+                    while sz > 4 and self.width(t,sz,i==0) > w-5:
+                        sz -= .25
+                    self.txt(self.L+(j+.5)*w, self.y-i*rowh-2, t, sz, 'white' if i==0 else NAVY, i==0 or highlight==(k,j), ha='center')
+            self.y -= (len(block)+1)*rowh + 8
+            start += len(block)
+
+    def v329_legend(self, items, translate=lambda x:x):
+        if not getattr(self, 'adaptive_pdf', False):
+            for item in items:
+                self.ensure(22)
+                self.rect(self.L,self.y-11,12,3,item['couleur'])
+                self.para(translate(item['label']).replace('<=','≤').replace('>=','≥'),9,indent=20)
+            return
+        w = (self.R-self.L-12)/2
+        for start in range(0,len(items),2):
+            labels = [self.wrap(translate(i['label']).replace('<=','≤').replace('>=','≥'),8.8,w-22) for i in items[start:start+2]]
+            h = max(len(lines) for lines in labels)*12+5
+            self.ensure(h)
+            for j,(item,lines) in enumerate(zip(items[start:start+2],labels)):
+                x=self.L+j*(w+12)
+                self.rect(x,self.y-8,12,3,item['couleur'])
+                for k,line in enumerate(lines):
+                    self.txt(x+18,self.y-k*12,line,8.8)
+            self.y -= h
+        self.y -= 6
+
 
 
 _DISPLAY = {
@@ -225,6 +284,9 @@ def rapport_pdf(p, r):
     buf = io.BytesIO()
     with rc_context({'pdf.fonttype': 42}), PdfPages(buf, metadata={'Title': 'Simplex Solver - Academic report', 'Author': 'Simplex Solver', 'Subject': 'Linear programming - simplex method'}) as pdf:
         q = Rapport(pdf)
+        q.adaptive_pdf = m > 10 or n > 8
+        columns = 16 if q.adaptive_pdf else 6
+        row_budget = 27 if q.adaptive_pdf else 16
         q.new('01  Problem modeling')
         q.para('Purpose of the report: determine a solution to the linear program, justify the solution steps and interpret the result.', 11)
         q.callout('Summary', f"{STATUTS.get(stat, stat)}. {METHODES.get(method, method)} ; {n} variable(s), {m} constraint(s), {r['pivots']} pivot(s)." + (f" Optimal value Z = {num(r['z'])}." if stat == 'optimal' else ''), GREEN if stat == 'optimal' else RED)
@@ -262,7 +324,7 @@ def rapport_pdf(p, r):
         q.new('03  Solution and simplex tableaux')
         q.para('Tableau convention: the objective row contains reduced costs Zj − Cj for the maximized objective. A negative coefficient permits improvement. The solver uses Dantzig’s rule: the most negative reduced cost. For MIN, F = −Z: this corresponds to the most positive cost in the direct MIN convention. Big M compares the coefficient of M, then the constant. If a basis repeats, Bland’s rule takes over; ratio ties are broken by the smallest basic index.')
         q.para('The ratio θ = b / a is computed only for strictly positive coefficients a in the entering column. The smallest feasible ratio determines the leaving row. Divide that row by pivot p, then eliminate the other coefficients in the column: Li ← Li − aᵢ Lj. Objective rows are also updated.')
-        blocks = [max(1, math.ceil(len(s['noms']) / 6)) * max(1, math.ceil(len(s['tableau']) / 16)) for s in hist]
+        blocks = [max(1, math.ceil(len(s['noms']) / columns)) * max(1, math.ceil(len(s['tableau']) / row_budget)) for s in hist]
         indices = list(range(len(hist)))
         if sum(blocks) > 70 or len(hist) > 50:
             indices = []
@@ -287,21 +349,22 @@ def rapport_pdf(p, r):
             i = s.get('sortante')
             pivot = s.get('pivot')
             rat = s.get('rapports')
-            q.ensure(95 + 23 * (min(len(T), 16) + 1))
+            q.ensure(65 if q.adaptive_pdf else 95 + 23 * (min(len(T), 16) + 1))
             q.heading(f"Tableau {idx}  |  {display(s['phase'])}")
             x = [0.0] * n
             for k, col in enumerate(base):
                 if ns[col] in names:
                     x[names.index(ns[col])] = T[k][-1]
             q.para('Basis: ' + ', '.join((nom(ns[col]) for col in base)) + '. Original objective evaluated on decision variables: C · x = ' + num(produit(C, x)) + '.' + (' In an auxiliary phase, this point may not be feasible.' if s['phase'] in ('Phase I', 'Grand M', 'Nettoyage') else ''), 9.8)
-            for start in range(0, len(ns), 6):
-                cols = list(range(start, min(start + 6, len(ns))))
+            for start in range(0, len(ns), columns):
+                cols = list(range(start, min(start + columns, len(ns))))
                 rows = []
                 for k, row in enumerate(T):
                     label = nom(ns[base[k]]) if k < len(base) else obj[k - len(base)] if k - len(base) < len(obj) else 'Objective'
                     label = {'Z transforme': 'F', 'Coefficient de M': 'M (coef.)', 'Constante': 'Const.'}.get(label, label)
                     rows.append([label] + [num(row[c]) for c in cols] + [num(row[-1])])
-                if len(ns) > 6:
+                if q.adaptive_pdf: q.ensure(75)
+                if len(ns) > columns:
                     q.para(f'Columns {start + 1} to {cols[-1] + 1}; right-hand side repeated.', 9, MUTED)
                 q.table(['Basis'] + [nom(ns[c]) for c in cols] + ['b'], rows, highlight=(i, 1 + cols.index(j)) if i is not None and j in cols else None, objective_from=len(base))
             if j is not None:
@@ -399,10 +462,7 @@ def rapport_pdf(p, r):
         if n == 2 and v.get('domaine'):
             q.heading('5.1  Feasible region and objective line')
             q.figure(v['domaine'], 'Figure 1. Constraint boundaries and the visible feasible region in the (x₁, x₂) plane.')
-            for item in v.get('legende', []):
-                q.ensure(22)
-                q.rect(q.L, q.y - 11, 12, 3, item['couleur'])
-                q.para(display(item['label']).replace('<=', '≤').replace('>=', '≥'), 9, indent=20)
+            q.v329_legend(v.get('legende', []), display)
             q.heading('Reading the boundaries')
             for i, (a, sg, vv) in enumerate(zip(A, signes, b)):
                 parts = []
@@ -424,8 +484,7 @@ def rapport_pdf(p, r):
             q.heading('5.1  Three-dimensional feasible region')
             q.figure(v['domaine3d'], 'Figure 1. Constraint planes and feasible region within the displayed positive box.')
             q.para('The display window does not certify boundedness. Colors identify the constraint planes.')
-            for item in (v.get('geometrie3d') or {}).get('legend', []):
-                q.ensure(22);q.rect(q.L,q.y-11,12,3,item['couleur']);q.para(item['label'].replace('<=','≤').replace('>=','≥'),9,indent=20)
+            q.v329_legend((v.get('geometrie3d') or {}).get('legend', []))
         elif n != 2:
             q.para('The model has ' + str(n) + ' variable(s). A two-dimensional representation of the region is omitted to avoid a misleading projection.')
         else:
