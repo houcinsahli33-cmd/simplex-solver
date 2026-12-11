@@ -370,7 +370,7 @@ def graphique(C,A,b,signes,R,*,fichier=None,afficher=True,fenetre=None):
     C,A,b = (np.asarray(v,dtype=float) for v in (C,A,b))
     signes = tuple(str(s).replace('≤','<=').replace('≥','>=') for s in signes)
     n = len(C)
-    fig, axes = plt.subplots(1,2 if n==2 else 1,figsize=(12,5.5) if n==2 else (8,5),squeeze=False)
+    fig, axes = plt.subplots(1,2 if n==2 else 1,figsize=((22,7.5) if len(A)>10 else (12,5.5)) if n==2 else (8,5),squeeze=False)
     if n==2:
         ax = axes[0,0]
         if fenetre is None:
@@ -395,6 +395,15 @@ def graphique(C,A,b,signes,R,*,fichier=None,afficher=True,fenetre=None):
             elif a[0]!=0: ax.axvline(v/a[0],label=nom)
             else: ax.plot([],[],label=nom+' (constante)')
         P=_sommets_visibles(A,b,signes,xmax,ymax)
+        if len(A)>10:
+            ax._v322_vertices = P
+            ax._v322_window = (xmax,ymax)
+            ax._v324_constraints = (A.copy(), b.copy())
+            ax._v322_active = set()
+            if R.statut=='optimal' and R.x is not None:
+                lhs=A @ R.x
+                tol=1e-7*np.maximum(1.,np.maximum(np.abs(lhs),np.abs(b)))
+                ax._v322_active = {i+1 for i in range(len(A)) if abs(lhs[i]-b[i])<=tol[i]}
         if len(P)>=3 and np.linalg.matrix_rank(P-P[0])==2:
             ax.fill(P[:,0],P[:,1],alpha=.22,color='tab:green',label='Domaine admissible visible')
         elif len(P)>=2:
@@ -416,7 +425,13 @@ def graphique(C,A,b,signes,R,*,fichier=None,afficher=True,fenetre=None):
                 ax.scatter(*p,color='tab:red',label='Direction non bornee',zorder=6)
         ax.set(xlim=(0,xmax),ylim=(0,ymax),xlabel='x1',ylabel='x2',title='Domaine admissible (fenetre limitee)')
         ax.grid(alpha=.2)
-        if ax.get_legend_handles_labels()[0]: ax.legend(fontsize=7,loc='best')
+        if ax.get_legend_handles_labels()[0]:
+            if len(A)>10:
+                legend = ax.legend(fontsize=7, loc='upper center',
+                                   bbox_to_anchor=(.5,-.18), ncol=3)
+                legend.set_in_layout(False)
+            else:
+                ax.legend(fontsize=7,loc='best')
     ax=axes[0,-1]
     if R.historique:
         phases=[]; valeurs=[]
@@ -434,6 +449,8 @@ def graphique(C,A,b,signes,R,*,fichier=None,afficher=True,fenetre=None):
     ax.grid(alpha=.25)
     fig.suptitle(f'Simplex Solver — {R.type_optimisation} / {R.methode} / {R.statut}\nPhase I / Grand M : les points intermédiaires peuvent être non admissibles.')
     fig.tight_layout(rect=(0,0,1,.92))
+    if n==2 and len(A)>10 and axes[0,0].get_legend() is not None:
+        axes[0,0].get_legend().set_in_layout(True)
     if fichier: fig.savefig(fichier,dpi=160,bbox_inches='tight')
     if afficher: plt.show()
     return fig
