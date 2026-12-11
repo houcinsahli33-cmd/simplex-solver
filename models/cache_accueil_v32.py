@@ -3,7 +3,7 @@ import hashlib
 from threading import Lock
 from flask import current_app, g, request, session, render_template
 
-_EXPECTED = {'public_v4.html': '28413ce536b3da7346f7897409d57306cc3d658c2e50008977759c5d5168a09e', 'legal_v16.html': '8f9a02c5b748ff83fe9e663e1bcf85daff3f9010e30508db2f2431e1cc27e9d9'}
+_EXPECTED = {'public_v4.html': '48438b6751308104b9ab36d28b4238364993ff3f1dd905432c28cdab068b62c8', 'legal_v16.html': '8f9a02c5b748ff83fe9e663e1bcf85daff3f9010e30508db2f2431e1cc27e9d9'}
 _LOCK = Lock()
 
 def _digest(source):
