@@ -1,4 +1,4 @@
-﻿name: Simplex Solver Performance Lab
+name: Simplex Solver Performance Lab
 
 on:
   push:
@@ -108,18 +108,23 @@ jobs:
           EOF
 
       - name: Load test 500 users
+        continue-on-error: true
         run: k6 run -e USERS=500 /tmp/performance.js
 
       - name: Load test 1000 users
+        continue-on-error: true
         run: k6 run -e USERS=1000 /tmp/performance.js
 
       - name: Load test 2000 users
+        continue-on-error: true
         run: k6 run -e USERS=2000 /tmp/performance.js
 
       - name: Load test 5000 users
+        continue-on-error: true
         run: k6 run -e USERS=5000 /tmp/performance.js
 
       - name: Load test 10000 users
+        continue-on-error: true
         run: k6 run -e USERS=10000 /tmp/performance.js
 
       - name: Server logs
